@@ -1,6 +1,5 @@
 // Browsing, one game's page, and adding and changing games.
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import multer from 'multer';
 import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { EMPTY_FORM, readGameForm, type Errors, type GameForm } from '../gameForm.js';
@@ -8,12 +7,13 @@ import {
   addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, genres, ownGames, randomGames, recentGames, removePicture,
   savedCreators, savedGames, searchGames, toForm, toggleSavedCreator, toggleSavedGame, updateGame, type Filters, type GamePage,
 } from '../games.js';
-import { allGroups } from '../groups.js';
+import { allGroups, frontGroups } from '../groups.js';
 import { choice, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from '../labels.js';
 import { BadPicture, MAX_PICTURE_MB, MAX_PICTURES, type Picture, type PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
 import { backTo, requireUser, setDraftCookie } from '../session.js';
 import { block, line } from '../text.js';
+import { readUpload, uploadedFiles as files } from '../upload.js';
 
 const HOUR = 3_600_000;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -24,19 +24,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const messagesPerIp = rateLimiter(10, HOUR);
   const viewer = (req: Request): number => req.user?.id ?? 0;
 
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_PICTURE_MB * 1024 * 1024, files: MAX_PICTURES, fieldSize: 64 * 1024 } }).array('pictures', MAX_PICTURES);
-  /** Reads the uploaded files. A file that is too big becomes a message on the form instead of an error page. */
-  const readUpload = (req: Request, res: Response, next: NextFunction): void => {
-    upload(req, res, (e: unknown) => {
-      if (e instanceof multer.MulterError) {
-        res.locals.uploadError = e.code === 'LIMIT_FILE_SIZE' ? `A picture can be ${MAX_PICTURE_MB} MB at most.` : `You can add ${MAX_PICTURES} pictures at most.`;
-        req.resume();
-        return next();
-      }
-      return next(e);
-    });
-  };
-  const files = (req: Request) => (Array.isArray(req.files) ? req.files : []);
+  const readPictures = readUpload('pictures', MAX_PICTURES);
   async function savePictures(req: Request): Promise<Picture[]> {
     const saved: Picture[] = [];
     try {
@@ -50,7 +38,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
 
   router.get('/', (req, res) => {
     res.render('home', {
-      title: 'Indie Shelf', genres: genres(db), recent: recentGames(db, viewer(req)), groups: allGroups(db), q: '', genre: '',
+      title: 'Indie Shelf', genres: genres(db), recent: recentGames(db, viewer(req)), ...frontGroups(db), q: '', genre: '',
       description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: '',
     });
   });
@@ -147,7 +135,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
 
   router.get('/add', (_req, res) => showForm(res, 200, { form: EMPTY_FORM }));
 
-  router.post('/add', readUpload, async (req, res) => {
+  router.post('/add', readPictures, async (req, res) => {
     const { form, errors, game: input } = readGameForm(req.body ?? {}, genres(db).map((g) => g.id));
     if (res.locals.uploadError) errors.pictures = res.locals.uploadError;
     else if (!files(req).length) errors.pictures = 'Choose at least one picture of your game.';
@@ -178,7 +166,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     return res.redirect(303, `${editAddress(req)}?saved=1`);
   });
 
-  router.post('/games/:slug/pictures', game, ownGame, readUpload, async (req, res) => {
+  router.post('/games/:slug/pictures', game, ownGame, readPictures, async (req, res) => {
     const g = req.game!;
     const fail = (message: string) => showForm(res, 400, { form: toForm(g), game: g, errors: { pictures: message } });
     const replaces = Number(req.body?.replaces) || undefined;
@@ -218,13 +206,14 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     return res.redirect(303, '/shelf');
   });
 
-  // ---- pictures: approved ones for everyone, waiting ones only for the creator and the admin
+  // ---- pictures: approved ones for everyone, waiting ones only for whoever sent them and the admin
   router.get('/pictures/:name', (req, res, next) => {
     const wanted = store.parse(String(req.params.name));
     if (!wanted) return next();
-    if (db.prepare('SELECT 1 FROM public_screenshots WHERE file = ?').get(wanted.file)) res.set('Cache-Control', 'public, max-age=3600');
+    if (db.prepare('SELECT 1 FROM public_screenshots WHERE file = @file UNION ALL SELECT 1 FROM social_groups WHERE emblem = @file AND listed_at IS NOT NULL').get({ file: wanted.file })) res.set('Cache-Control', 'public, max-age=3600');
     else {
-      const owner = db.prepare('SELECT g.user_id FROM screenshots s JOIN games g ON g.id = s.game_id WHERE s.file = ?').pluck().get(wanted.file);
+      const owner = db.prepare(`SELECT g.user_id FROM screenshots s JOIN games g ON g.id = s.game_id WHERE s.file = @file
+        UNION ALL SELECT user_id FROM group_requests WHERE emblem = @file`).pluck().get({ file: wanted.file });
       if (owner === undefined || (req.user?.role !== 'admin' && owner !== req.user?.id)) return next();
     }
     return res.sendFile(wanted.path, { cacheControl: false, dotfiles: 'allow' }, (e) => { if (e && !res.headersSent) next(); });

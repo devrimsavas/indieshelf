@@ -1,0 +1,2 @@
+<%# The emblem of a group, or its first letters. The name always stands next to it. %>
+<% if (group.emblem) { %><img class="emblem" src="/pictures/<%= group.emblem %>-emblem.webp" width="48" height="48" alt=""><% } else { %><span class="emblem" aria-hidden="true"><%= initials(group.name) %></span><% } %>

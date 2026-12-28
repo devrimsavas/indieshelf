@@ -2,12 +2,13 @@
 <% const err = (k) => include('partials/error', { text: errors[k] }); %>
 <div class="wrap narrow">
   <h1>Add your group</h1>
-  <p class="lead">Share Indie Shelf in your Facebook or Instagram group or page, and it gets a place on our list with a link. That is all, no money is involved.</p>
-  <% if (sent) { %><p class="alert" role="status">Thank you. Your group is on the list as soon as the admin has seen the post.</p><% } %>
-  <form class="sheet" method="post" action="/groups/add">
+  <p class="lead">Share Indie Shelf in your Facebook or Instagram group or page, and its name and emblem go on our front page with a link. That is all, no money is involved.</p>
+  <% if (sent) { %><p class="alert" role="status">Thank you. Your group is on the front page as soon as the admin has seen the post.</p><% } %>
+  <form class="sheet" method="post" action="/groups/add" enctype="multipart/form-data">
     <div class="field"><label>Name of the group or page<input name="name" maxlength="80" required value="<%= form.name %>"></label><%- err('name') %></div>
     <div class="field"><label>Its address<input name="url" maxlength="500" required placeholder="https://www.facebook.com/groups/..." value="<%= form.url %>"></label><%- err('url') %></div>
     <div class="field"><label>One sentence about it<input name="about" maxlength="160" required value="<%= form.about %>"></label><%- err('about') %></div>
+    <div class="field"><label>Emblem (optional)<input type="file" name="emblem" accept="image/jpeg,image/png,image/webp,image/gif"></label><p class="help">A square picture works best. Without one we show the first letters of the name. Only send an emblem you are allowed to use.</p><%- err('emblem') %></div>
     <div class="field"><label>Address of your post about Indie Shelf<input name="post" maxlength="500" required placeholder="https://www.facebook.com/groups/.../posts/..." value="<%= form.post %>"></label><p class="help">Put this address in the post: <strong><%= appUrl %></strong>. If the group is closed, I may ask you for a screenshot.</p><%- err('post') %></div>
     <button class="button go big"><%- icon("mail") %>Send</button>
   </form>

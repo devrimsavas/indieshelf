@@ -65,7 +65,7 @@ export function adminRoutes(db: DB): Router {
       pictures: all('pictures', `SELECT s.id, s.file, s.width, s.height, s.replaces_id, g.title, g.slug, g.summary, u.id AS user_id, u.name AS creator, u.role ${PENDING} ORDER BY s.created_at, s.id LIMIT 20`),
       reports: all('reports', `SELECT r.id, r.message, r.contact_email, r.created_at, g.id AS game_id, g.title, g.slug, u.id AS user_id, u.name AS creator, u.role ${REPORTS} ORDER BY r.created_at LIMIT 50`),
       requests: all('groups', `SELECT r.*, u.name AS sender, u.email AS sender_email, u.role ${REQUESTS} ORDER BY r.created_at LIMIT 50`),
-      listings: all('groups', 'SELECT id, name, url, about FROM social_groups WHERE listed_at IS NOT NULL ORDER BY name_key'),
+      listings: all('groups', 'SELECT id, name, url, about, emblem FROM social_groups WHERE listed_at IS NOT NULL ORDER BY name_key'),
       users: all('blocked', 'SELECT id, name, blocked_at FROM users WHERE blocked_at IS NOT NULL ORDER BY blocked_at DESC'),
       games: all('blocked', 'SELECT g.id, g.title, g.slug, g.hidden_at, u.name AS creator FROM games g JOIN users u ON u.id = g.user_id WHERE g.hidden_at IS NOT NULL ORDER BY g.hidden_at DESC'),
       feedback: all('feedback', 'SELECT f.*, u.name FROM feedback f LEFT JOIN users u ON u.id = f.user_id WHERE f.closed_at IS NULL ORDER BY f.created_at DESC LIMIT 100'),

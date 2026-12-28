@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import { it, type TestContext } from 'node:test';
 import type { GameInput } from '../src/gameForm.js';
 import { parseGroups } from '../src/gameForm.js';
@@ -80,4 +81,40 @@ it('writes every address of a group the same way', () => {
   for (const url of ['facebook.com/groups/x', 'http://m.facebook.com/groups/x/', 'https://www.facebook.com/groups/x?ref=share#top']) assert.equal(groupAddress(url)?.url, 'https://www.facebook.com/groups/x');
   assert.equal(groupAddress('https://www.facebook.com/profile.php?id=123&ref=x')?.url, 'https://www.facebook.com/profile.php?id=123');
   for (const url of ['https://facebook.com', 'https://a:b@facebook.com/x', 'https://example.com/facebook.com/x', '']) assert.equal(groupAddress(url), null, url);
+});
+
+it('shows the emblem on the front page only while the group is listed', async (t) => {
+  const s = await siteWith(t);
+  const send = async (emblem: Buffer | string) => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(REQUEST)) form.append(k, v);
+    form.append('emblem', new Blob([typeof emblem === 'string' ? emblem : new Uint8Array(emblem)]), 'emblem.png');
+    return s.member.post('/groups/add', form);
+  };
+  const square = (size: number) => sharp({ create: { width: size, height: size, channels: 3, background: '#1a2be0' } }).png().toBuffer();
+  assert.match((await send('not a picture')).body, /could not be read/);
+  assert.match((await send(await square(20))).body, /too small/);
+  assert.equal((await send(await square(300))).status, 303);
+  const file = `/pictures/${s.db.prepare('SELECT emblem FROM group_requests').pluck().get()}-emblem.webp`;
+  assert.equal((await s.guest.get(file)).status, 404);
+  assert.equal((await s.admin.get(file)).status, 200);
+  assert.equal((await s.member.get(file)).status, 200);
+  await s.admin.post('/admin/groups/1/approve');
+  assert.equal((await s.guest.get(file)).status, 200);
+  assert.ok((await s.guest.get('/')).body.includes(file));
+  s.pictures.cleanUp(s.db, Date.now() + 86_400_000);
+  assert.equal((await s.guest.get(file)).status, 200); // still in use
+  await s.admin.post('/admin/listings/1/remove');
+  assert.equal((await s.guest.get(file)).status, 404);
+});
+
+it('says nothing about groups until the first one is there', async (t) => {
+  const s = await siteWith(t);
+  const before = (await s.guest.get('/')).body;
+  assert.ok(!before.includes('Groups that share') && !before.includes('href="/groups"'));
+  assert.match((await s.guest.get('/groups')).body, /Would you like to see your group[\s\S]*Example/);
+  await s.member.post('/groups/add', REQUEST);
+  await s.admin.post('/admin/groups/1/approve');
+  const after = (await s.guest.get('/')).body;
+  assert.match(after, /href="\/groups"[\s\S]*Groups that share[\s\S]*>IC<[\s\S]*Your group/);
 });

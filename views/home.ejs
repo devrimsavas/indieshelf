@@ -9,6 +9,16 @@
     </div>
     <img class="desk" src="/assets/desk.webp" width="1116" height="468" alt="">
   </section>
+  <% if (groups.length) { %>
+  <section class="backers" aria-labelledby="backers">
+    <h2 id="backers">Groups that share Indie Shelf</h2>
+    <ul>
+      <% groups.forEach((g) => { %><li><a href="<%= g.url %>" rel="ugc noopener" title="Visit <%= g.name %>"><%- include('partials/emblem', { group: g }) %><span><%= g.name %></span></a></li><% }) %>
+      <li><a class="yours" href="/groups/add"><span class="emblem" aria-hidden="true"><%- icon('plus') %></span><span>Your group</span></a></li>
+    </ul>
+    <% if (moreGroups) { %><a class="why" href="/groups">See all groups<%- icon('arrow') %></a><% } %>
+  </section>
+  <% } %>
 </div>
 <section class="finder"><div class="wrap"><%- include('partials/search') %>
   <p class="lucky">Not looking for anything special? <a class="button" href="/random"><%- icon('shuffle') %>Pick some at random</a></p></div></section>
@@ -21,11 +31,6 @@
   <% } else { %>
   <p class="empty">The shelf is still empty. Be the first to add a game.</p>
   <% } %>
-  <% const listed = groups.filter((g) => g.listed); %>
-  <section class="ruled">
-    <div class="head"><div><h2>Groups that share Indie Shelf</h2><p><%= listed.length ? 'These groups and pages tell people about this site. In alphabetical order.' : 'Do you run a Facebook or Instagram group? Share this site there and your group gets a place here.' %></p></div><div class="row"><% if (listed.length) { %><a class="button" href="/groups"><%- icon("group") %>All groups</a><% } %><a class="button" href="/groups/add"><%- icon("plus") %>Add your group</a></div></div>
-    <% if (listed.length) { %><%- include('partials/groups', { groups: listed.slice(0, 6) }) %><% } %>
-  </section>
   <section class="call"><div><h2>This site is made for you, the developers</h2><p>Something missing or broken? Tell me, and let's make it better together.</p></div><a class="button" href="/feedback"><%- icon("chat") %>Send feedback</a></section>
 </div>
 <script src="/assets/view.js" defer></script>

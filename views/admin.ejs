@@ -24,7 +24,7 @@
   </article><% }) %>
 
   <% requests.forEach((r) => { %><article class="item">
-    <h2><%= r.name %></h2><p><a href="<%= r.url %>" rel="noopener"><%= r.url %></a></p><p>sent by <%= r.sender %>, <%= niceDate(r.created_at) %>, <%= r.sender_email %></p>
+    <div class="who"><%- include('partials/emblem', { group: r }) %><h2><%= r.name %></h2></div><p><a href="<%= r.url %>" rel="noopener"><%= r.url %></a></p><p>sent by <%= r.sender %>, <%= niceDate(r.created_at) %>, <%= r.sender_email %></p>
     <p class="message"><%= r.about %></p>
     <a class="button play" href="<%= r.post_url %>" rel="noopener">See the post</a>
     <div class="row decide"><%- act(`groups/${r.id}/approve`, icon('check') + 'Put on the list', 'go') %>

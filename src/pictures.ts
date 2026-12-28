@@ -11,8 +11,8 @@ export interface Picture { file: string; width: number; height: number }
 
 export const MAX_PICTURES = 6;
 export const MAX_PICTURE_MB = 8;
-const ENDINGS = ['.webp', '-small.webp', '-share.jpg'] as const; // full size, for cards, for link previews
-const NAME = /^([\w-]{22})(\.webp|-small\.webp|-share\.jpg)$/;
+const ENDINGS = ['.webp', '-small.webp', '-share.jpg', '-emblem.webp'] as const; // full size, for cards, for link previews, emblem of a group
+const NAME = /^([\w-]{22})(\.webp|-small\.webp|-share\.jpg|-emblem\.webp)$/;
 
 export class BadPicture extends Error {}
 
@@ -42,6 +42,23 @@ export class PictureStore {
     }
   }
 
+  /** Saves the emblem of a group as a small square. */
+  async saveEmblem(data: Buffer): Promise<string> {
+    const file = randomBytes(16).toString('base64url');
+    try {
+      const image = sharp(data, { limitInputPixels: 50_000_000 });
+      const { format, width = 0, height = 0 } = await image.metadata();
+      if (!format || !['jpeg', 'png', 'webp', 'gif'].includes(format)) throw new BadPicture();
+      if (width < 64 || height < 64) throw new BadPicture('The emblem is too small. Use at least 64 by 64 pixels.');
+      await image.rotate().resize({ width: 192, height: 192, fit: 'cover' }).webp({ quality: 85 }).toFile(this.path(file, '-emblem.webp'));
+      return file;
+    } catch (e) {
+      this.remove([file]);
+      if (e instanceof BadPicture && e.message) throw e;
+      throw new BadPicture('This file could not be read. Use a JPG, PNG, WebP or GIF picture.');
+    }
+  }
+
   /** Splits a requested name into the stored file and its full path, or null if it is not one of ours. */
   parse(name: string): { file: string; path: string } | null {
     const match = NAME.exec(name);
@@ -52,10 +69,12 @@ export class PictureStore {
     for (const file of files) for (const ending of ENDINGS) rmSync(this.path(file, ending), { force: true });
   }
 
-  /** Deletes old drafts, and files that no game or draft uses any more. */
+  /** Deletes old drafts, and files that no game, draft or group uses any more. */
   cleanUp(db: DB, now = Date.now()): void {
     db.prepare('DELETE FROM drafts WHERE expires_at <= ?').run(new Date(now).toISOString());
     const used = new Set(db.prepare(`SELECT file FROM screenshots
+      UNION SELECT emblem FROM group_requests WHERE emblem IS NOT NULL
+      UNION SELECT emblem FROM social_groups WHERE emblem IS NOT NULL
       UNION SELECT json_extract(p.value, '$.file') FROM drafts, json_each(drafts.pictures) p`).pluck().all() as string[]);
     for (const name of readdirSync(this.dir)) {
       const file = this.parse(name)?.file;

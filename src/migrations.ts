@@ -214,4 +214,9 @@ export const migrations: string[] = [
   CREATE INDEX group_requests_status ON group_requests (status, created_at);
   CREATE INDEX group_requests_user ON group_requests (user_id);
   `,
+  `
+  -- A group can have an emblem. It comes with the request, so it is approved together with the group.
+  ALTER TABLE group_requests ADD COLUMN emblem TEXT;
+  ALTER TABLE social_groups ADD COLUMN emblem TEXT;
+  `,
 ];

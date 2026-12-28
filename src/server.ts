@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
 import type { SendMail } from './mailer.js';
-import { platformOf } from './groups.js';
+import { hasGroups, initials, platformOf } from './groups.js';
 import { FEEDBACK_KINDS, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from './labels.js';
 import type { PictureStore } from './pictures.js';
 import { accountRoutes } from './routes/account.js';
@@ -24,7 +24,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.set('view engine', 'ejs');
   // A picture from public/icons.svg. It only decorates: the words next to it say the same.
   const icon = (name: string): string => `<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#${encodeURIComponent(name)}"/></svg>`;
-  Object.assign(app.locals, { icon, niceDate, platformOf, PLATFORMS, PRICES, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
+  Object.assign(app.locals, { icon, niceDate, platformOf, initials, PLATFORMS, PRICES, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
 
   // Used by Docker and uptime checks: answers only if the database does too.
   app.get('/health', (_req, res) => {
@@ -46,6 +46,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(loadUser(db));
   app.use((req, res, next) => {
+    res.locals.hasGroups = hasGroups(db);
     res.locals.savedCount = req.user ? db.prepare('SELECT count(*) FROM saved_games sg JOIN public_games g ON g.id = sg.game_id WHERE sg.user_id = ?').pluck().get(req.user.id) : 0;
     if (req.user?.role === 'admin') {
       const todo = adminTodo(db);
@@ -58,7 +59,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
 
   app.use(gameRoutes(db, config, pictures));
   app.use(accountRoutes(db, config, sendMail, pictures));
-  app.use(groupRoutes(db, config));
+  app.use(groupRoutes(db, config, pictures));
   app.use(pageRoutes(db));
   app.use('/admin', adminRoutes(db));
 

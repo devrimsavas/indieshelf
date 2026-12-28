@@ -1,8 +1,29 @@
 <%- include('partials/top') %>
 <% const listed = groups.filter((g) => g.listed); const others = groups.filter((g) => !g.listed); %>
 <div class="wrap page">
+  <% if (listed.length) { %>
   <div class="head"><div><h1>Groups that share Indie Shelf</h1><p>These groups and pages help by telling people about this site. No money is involved. In alphabetical order.</p></div><a class="button go" href="/groups/add"><%- icon("plus") %>Add your group</a></div>
-  <% if (listed.length) { %><%- include('partials/groups', { groups: listed }) %><% } else { %><p class="empty">No groups yet. Share Indie Shelf in yours and be the first.</p><% } %>
+  <%- include('partials/groups', { groups: listed }) %>
+  <% } else { %>
+  <div class="pitch">
+  <section class="invite">
+    <h1>Would you like to see your group on our front page?</h1>
+    <p>Do you run a Facebook or Instagram group or page for indie games? Share Indie Shelf there, and its name and emblem go on our front page, with a link straight to it.</p>
+    <ul class="promise"><% ['No money', 'No costs', 'No catch'].forEach((t) => { %><li><%- icon('check') %><%= t %></li><% }) %></ul>
+    <p>Your members win too. Their games no longer disappear in the feed, and everything they share in your group can be found together on one page.</p>
+    <p><strong>Come on, let's do this together.</strong></p>
+    <a class="button go big" href="/groups/add"><%- icon("plus") %>Add your group</a>
+  </section>
+  <aside class="listing" aria-label="Example">
+    <p class="example">Example: this is how your group will look</p>
+    <article>
+      <div class="who"><span class="emblem" aria-hidden="true">YG</span><div><h3>Your group</h3><p class="where">Facebook, facebook.com/groups/your-group</p></div></div>
+      <p>One sentence about your group, in your own words.</p>
+      <div class="row"><span class="button"><%- icon("visit") %>Visit</span><span class="button">See its games</span></div>
+    </article>
+  </aside>
+  </div>
+  <% } %>
   <% if (others.length) { %>
   <section class="ruled">
     <div class="head"><div><h2>Other groups where games are shared</h2><p>Mentioned by the people who added the games. Pick one to see its games.</p></div></div>
