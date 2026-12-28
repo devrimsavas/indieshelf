@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
 import type { SendMail } from './mailer.js';
-import { hasGroups, initials, platformOf } from './groups.js';
+import { initials, platformOf } from './groups.js';
 import { FEEDBACK_KINDS, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from './labels.js';
 import type { PictureStore } from './pictures.js';
 import { accountRoutes } from './routes/account.js';
@@ -46,7 +46,6 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(loadUser(db));
   app.use((req, res, next) => {
-    res.locals.hasGroups = hasGroups(db);
     res.locals.savedCount = req.user ? db.prepare('SELECT count(*) FROM saved_games sg JOIN public_games g ON g.id = sg.game_id WHERE sg.user_id = ?').pluck().get(req.user.id) : 0;
     if (req.user?.role === 'admin') {
       const todo = adminTodo(db);

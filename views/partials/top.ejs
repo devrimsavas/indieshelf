@@ -25,7 +25,7 @@
     <button class="nav menu" id="menu" type="button" aria-expanded="false" aria-controls="main-menu"><%- icon('list') %>Menu</button>
     <nav id="main-menu" aria-label="Main">
       <a class="nav" href="/games">All games</a>
-      <% if (hasGroups) { %><a class="nav" href="/groups">Groups</a><% } %>
+      <a class="nav" href="/groups">Groups</a>
       <a class="nav" href="/shelf">My shelf<%= user && savedCount ? ` (${savedCount})` : '' %></a>
       <% if (user) { %>
         <% if (user.role === 'admin') { %><a class="nav" href="/admin">Admin<%= todo ? ` (${todo})` : '' %></a><% } %>

@@ -108,13 +108,15 @@ it('shows the emblem on the front page only while the group is listed', async (t
   assert.equal((await s.guest.get(file)).status, 404);
 });
 
-it('says nothing about groups until the first one is there', async (t) => {
+it('invites groups on the front page until the first one is there', async (t) => {
   const s = await siteWith(t);
   const before = (await s.guest.get('/')).body;
-  assert.ok(!before.includes('Groups that share') && !before.includes('href="/groups"'));
+  assert.match(before, /<nav[\s\S]*href="\/groups"[\s\S]*Do you run a Facebook or Instagram group/);
+  assert.ok(!before.includes('Groups that share'));
   assert.match((await s.guest.get('/groups')).body, /Would you like to see your group[\s\S]*Example/);
   await s.member.post('/groups/add', REQUEST);
   await s.admin.post('/admin/groups/1/approve');
   const after = (await s.guest.get('/')).body;
+  assert.ok(!after.includes('Do you run a Facebook'));
   assert.match(after, /href="\/groups"[\s\S]*Groups that share[\s\S]*>IC<[\s\S]*Your group/);
 });

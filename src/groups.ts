@@ -46,7 +46,6 @@ export function frontGroups(db: DB, limit = 8): { groups: SocialGroup[]; moreGro
   const groups = db.prepare('SELECT id, name, url, emblem FROM social_groups WHERE listed_at IS NOT NULL ORDER BY random() LIMIT ?').all(limit + 1) as SocialGroup[];
   return { groups: groups.slice(0, limit), moreGroups: groups.length > limit };
 }
-export const hasGroups = (db: DB): boolean => db.prepare('SELECT 1 FROM social_groups WHERE listed_at IS NOT NULL LIMIT 1').get() !== undefined;
 
 /** Two letters for a group without an emblem. */
 export const initials = (name: string): string => (name.match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 2).map((w) => [...w][0]!.toUpperCase()).join('');

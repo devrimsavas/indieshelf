@@ -18,6 +18,12 @@
     </ul>
     <% if (moreGroups) { %><a class="why" href="/groups">See all groups<%- icon('arrow') %></a><% } %>
   </section>
+  <% } else { %>
+  <section class="join">
+    <span class="emblem" aria-hidden="true"><%- icon('group') %></span>
+    <div><h2>Do you run a Facebook or Instagram group?</h2><p>Share Indie Shelf there and your group's name and emblem appear right here. No money, no costs.</p></div>
+    <a class="button" href="/groups"><%- icon('plus') %>Show my group here</a>
+  </section>
   <% } %>
 </div>
 <section class="finder"><div class="wrap"><%- include('partials/search') %>
