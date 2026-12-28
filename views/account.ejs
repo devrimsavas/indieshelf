@@ -3,7 +3,7 @@
   <h1>Your account</h1>
   <p class="lead">Signed in as <%= user.email %>. Only you can see this address.</p>
   <% if (saved) { %><p class="alert" role="status">Your name is saved.</p><% } %>
-  <form method="post" action="/account/name">
+  <form class="sheet" method="post" action="/account/name">
     <%- include('partials/name-field', { optional: false }) %>
     <button class="button go big"><%- icon("check") %>Save name</button>
   </form>

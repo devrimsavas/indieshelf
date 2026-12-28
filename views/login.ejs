@@ -4,7 +4,7 @@
   <p class="lead">No password. We email you a link, you click it, you are in.</p>
   <% if (draft) { %><p class="alert" role="status">Last step: sign in and your game is added.</p><% } %>
   <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
-  <form method="post" action="/login">
+  <form class="sheet" method="post" action="/login">
     <div class="field">
       <label for="email">Email (never shown)</label>
       <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="<%= email %>">

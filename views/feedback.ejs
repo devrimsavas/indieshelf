@@ -4,7 +4,7 @@
   <p class="lead">This site is made for you, the people who make games. Tell me what is missing, what is broken or what you would do differently. Only I read it, it is never shown on the site.</p>
   <% if (sent) { %><p class="alert" role="status">Thank you. I read every message.</p><a class="button" href="/feedback">Send another one</a>
   <% } else { %>
-  <form method="post" action="/feedback">
+  <form class="sheet" method="post" action="/feedback">
     <div class="field"><label>What is it about?<select name="kind"><% Object.entries(FEEDBACK_KINDS).forEach(([k, l]) => { %><option value="<%= k %>"<%= k === kind ? ' selected' : '' %>><%= l %></option><% }) %></select></label></div>
     <div class="field"><label>Your message<textarea name="message" rows="6" maxlength="2000" required><%= message %></textarea></label></div>
     <div class="field"><label>Email, if you want an answer (optional)<input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="<%= email %>"></label></div>

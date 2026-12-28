@@ -4,7 +4,7 @@
   <h1>Add your group</h1>
   <p class="lead">Share Indie Shelf in your Facebook or Instagram group or page, and it gets a place on our list with a link. That is all, no money is involved.</p>
   <% if (sent) { %><p class="alert" role="status">Thank you. Your group is on the list as soon as the admin has seen the post.</p><% } %>
-  <form method="post" action="/groups/add">
+  <form class="sheet" method="post" action="/groups/add">
     <div class="field"><label>Name of the group or page<input name="name" maxlength="80" required value="<%= form.name %>"></label><%- err('name') %></div>
     <div class="field"><label>Its address<input name="url" maxlength="500" required placeholder="https://www.facebook.com/groups/..." value="<%= form.url %>"></label><%- err('url') %></div>
     <div class="field"><label>One sentence about it<input name="about" maxlength="160" required value="<%= form.about %>"></label><%- err('about') %></div>

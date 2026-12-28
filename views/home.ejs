@@ -1,17 +1,15 @@
 <%- include("partials/top") %>
-<section class="banner">
-  <div class="wrap">
-    <div class="hero">
-      <div>
-        <h1>A place where indie games don't get lost</h1>
-        <p>In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.</p>
-        <ul class="promise"><% ['No comments', 'No ratings', 'No rankings'].forEach((t) => { %><li><%- icon('check') %><%= t %></li><% }) %></ul>
-        <a class="why" href="/why">Why I made this site<%- icon('arrow') %></a>
-      </div>
-      <%- include('partials/shelf') %>
+<div class="wrap">
+  <section class="banner">
+    <div>
+      <h1>A place where indie games don't get lost</h1>
+      <p>In social feeds a new game is gone in a day or two. Here you can still find it.</p>
+      <ul class="promise"><% ['No comments', 'No ratings', 'No rankings'].forEach((t) => { %><li><%- icon('check') %><%= t %></li><% }) %></ul>
+      <a class="why" href="/why">Why I made this site<%- icon('arrow') %></a>
     </div>
-  </div>
-</section>
+    <img class="desk" src="/assets/desk.webp" width="1116" height="468" alt="">
+  </section>
+</div>
 <section class="finder"><div class="wrap"><%- include('partials/search') %></div></section>
 <div class="wrap page">
   <% if (recent.length) { %>
