@@ -245,6 +245,7 @@ fieldset .check { margin-right: 14px; }
 .listing p { margin: 0; }
 .listing .where { font-size: 14px; color: var(--muted); }
 .listing .row { margin-top: auto; padding-top: 8px; }
+.head h1 { font-size: 30px; }
 .head h1 + p { max-width: 62ch; }
 .decide { margin-top: 14px; }
 .decide select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }

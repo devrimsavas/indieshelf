@@ -57,7 +57,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
 
   // Never cached: going back and forth, or pressing the button, always gives a new set.
   router.get('/random', (req, res) => {
-    res.set('Cache-Control', 'no-store').render('random', { title: 'Picked at random', games: randomGames(db, viewer(req)) });
+    res.set('Cache-Control', 'no-store').render('random', { title: 'Picked at random', games: randomGames(db, viewer(req)), genres: genres(db), q: '', genre: '' });
   });
 
   router.get('/games', (req, res) => {
