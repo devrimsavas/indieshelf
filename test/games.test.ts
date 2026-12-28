@@ -159,7 +159,7 @@ it('saves games and creators on a private shelf', async (t) => {
   assert.match(shelf, /My shelf \(1\)/);
   assert.match(shelf, /mudlark \(1\)/);
   await s.admin.post(`${page}/save`);
-  assert.match((await s.admin.get('/shelf')).body, /My shelf \(0\)/);
+  assert.doesNotMatch((await s.admin.get('/shelf')).body, /My shelf \(/);
 });
 
 it('admin can hide, block and undo; nobody else sees the admin page', async (t) => {

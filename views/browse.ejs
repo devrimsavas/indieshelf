@@ -1,7 +1,7 @@
 <%- include('partials/top') %>
 <% const options = (list, current) => list.map(([value, label]) => `<option value="${escapeXML(value)}"${value === current ? ' selected' : ''}>${escapeXML(label)}</option>`).join('');
    function escapeXML(text) { return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); } %>
-<section class="banner small"><div class="wrap"><h1 class="hidden">All games</h1><%- include('partials/search') %></div></section>
+<section class="finder"><div class="wrap"><h1 class="hidden">All games</h1><%- include('partials/search') %></div></section>
 <form class="filters" action="/games" data-auto-submit>
   <div class="wrap">
     <% ['q', 'genre', 'creator', 'group'].filter((k) => filters[k]).forEach((k) => { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% }) %>

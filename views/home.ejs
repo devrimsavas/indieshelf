@@ -4,14 +4,15 @@
     <div class="hero">
       <div>
         <h1>A place where indie games don't get lost</h1>
-        <p>In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later. <a href="/why">Why I made this site</a></p>
-        <ul class="promise"><% ['No comments', 'No ratings', 'No rankings'].forEach((t) => { %><li><%- icon('cross') %><%= t %></li><% }) %></ul>
+        <p>In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.</p>
+        <ul class="promise"><% ['No comments', 'No ratings', 'No rankings'].forEach((t) => { %><li><%- icon('check') %><%= t %></li><% }) %></ul>
+        <a class="why" href="/why">Why I made this site<%- icon('arrow') %></a>
       </div>
       <%- include('partials/shelf') %>
     </div>
-    <%- include('partials/search') %>
   </div>
 </section>
+<section class="finder"><div class="wrap"><%- include('partials/search') %></div></section>
 <div class="wrap page">
   <% if (recent.length) { %>
   <section>
