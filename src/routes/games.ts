@@ -39,7 +39,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   router.get('/', (req, res) => {
     res.render('home', {
       title: 'Indie Shelf', genres: genres(db), recent: recentGames(db, viewer(req)), ...frontGroups(db), q: '', genre: '',
-      description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: '',
+      description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: `${config.appUrl}/assets/share.jpg`,
     });
   });
 

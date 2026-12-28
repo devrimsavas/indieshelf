@@ -226,3 +226,9 @@ it('reads groups as names or addresses', () => {
   assert.equal(typeof parseGroups('https://evil.example/x'), 'string');
   assert.equal(typeof parseGroups('a1,b2,c3,d4,e5,f6'), 'string');
 });
+
+it('gives the front page a picture for shared links', async (t) => {
+  const s = await siteWith(t);
+  assert.match((await s.guest.get('/')).body, /og:image" content="http:\/\/localhost:3100\/assets\/share\.jpg"/);
+  assert.equal((await s.guest.get('/assets/share.jpg')).status, 200);
+});
