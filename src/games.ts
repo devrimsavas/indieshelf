@@ -1,6 +1,7 @@
 // Everything that reads and writes games.
 import type { DB } from './db.js';
 import type { GameForm, GameInput } from './gameForm.js';
+import { findOrAddGroup } from './groups.js';
 import type { Sort } from './labels.js';
 import type { Picture } from './pictures.js';
 import { fold, slugify } from './text.js';
@@ -38,9 +39,6 @@ function cards(db: DB, sql: string, params: Record<string, unknown>): GameCard[]
 
 export const genres = (db: DB) => db.prepare('SELECT id, slug, name FROM genres ORDER BY name').all() as { id: number; slug: string; name: string }[];
 export const engines = (db: DB) => db.prepare("SELECT DISTINCT engine FROM public_games WHERE engine <> '' ORDER BY engine COLLATE NOCASE").pluck().all() as string[];
-/** Groups that at least one visible game is shared in. */
-export const groups = (db: DB) => db.prepare(`SELECT DISTINCT s.name, s.slug FROM social_groups s
-  JOIN game_groups gg ON gg.group_id = s.id JOIN public_games g ON g.id = gg.game_id ORDER BY s.name_key`).all() as { name: string; slug: string }[];
 
 export const randomGames = (db: DB, viewer: number, limit = 4) => cards(db, `${PUBLIC_CARD} ORDER BY random() LIMIT @limit`, { viewer, limit });
 export const recentGames = (db: DB, viewer: number, limit = 50) => cards(db, `${PUBLIC_CARD} ORDER BY g.created_at DESC, g.id DESC LIMIT @limit`, { viewer, limit });
@@ -98,17 +96,12 @@ function writeDetails(db: DB, gameId: number | bigint, game: GameInput): void {
   for (const table of ['game_links', 'game_platforms', 'game_groups']) db.prepare(`DELETE FROM ${table} WHERE game_id = ?`).run(gameId);
   game.links.forEach((l, i) => db.prepare('INSERT INTO game_links (game_id, store, url, position) VALUES (?, ?, ?, ?)').run(gameId, l.store, l.url, i));
   game.platforms.forEach((p) => db.prepare('INSERT INTO game_platforms (game_id, platform) VALUES (?, ?)').run(gameId, p));
-  for (const g of game.groups) {
-    const known = db.prepare('SELECT id FROM social_groups WHERE name_key = ?').pluck().get(g.key) as number | undefined;
-    const id = known ?? db.prepare('INSERT INTO social_groups (name, name_key, slug, url) VALUES (?, ?, ?, ?)')
-      .run(g.name, g.key, freeSlug(db, 'social_groups', g.name, 'group'), g.url).lastInsertRowid;
-    db.prepare('INSERT INTO game_groups (game_id, group_id) VALUES (?, ?)').run(gameId, id);
-  }
+  for (const g of game.groups) db.prepare('INSERT OR IGNORE INTO game_groups (game_id, group_id) VALUES (?, ?)').run(gameId, findOrAddGroup(db, g));
 }
 
-function freeSlug(db: DB, table: 'games' | 'social_groups', text: string, fallback: string): string {
-  const base = slugify(text) || fallback;
-  const taken = db.prepare(`SELECT 1 FROM ${table} WHERE slug = ?`);
+function freeSlug(db: DB, title: string): string {
+  const base = slugify(title) || 'game';
+  const taken = db.prepare('SELECT 1 FROM games WHERE slug = ?');
   for (let n = 1; ; n++) {
     const slug = n === 1 ? base : `${base}-${n}`;
     if (!taken.get(slug)) return slug;
@@ -118,7 +111,7 @@ function freeSlug(db: DB, table: 'games' | 'social_groups', text: string, fallba
 /** Adds a game and returns its slug. It is public at once, its pictures are not. */
 export function createGame(db: DB, userId: number, game: GameInput, pictures: Picture[]): string {
   return db.transaction(() => {
-    const slug = freeSlug(db, 'games', game.title, 'game');
+    const slug = freeSlug(db, game.title);
     const id = db.prepare(`INSERT INTO games (user_id, genre_id, slug, title, summary, about, dev_status, price_type, engine, language, release_date, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, game.genreId, slug, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, now(), now()).lastInsertRowid;
     writeDetails(db, id, game);
@@ -163,7 +156,7 @@ export function toForm(game: GamePage): GameForm {
   return {
     title: game.title, summary: game.summary, about: game.about, genre: String(game.genre_id), url: game.links[0]?.url ?? '', url2: game.links[1]?.url ?? '',
     platforms: game.platforms, price: game.price_type ?? '', status: game.dev_status ?? '', engine: game.engine ?? '', language: game.language ?? '',
-    release: game.release_date ?? '', groups: game.groups.map((g) => g.url ?? g.name).join(', '),
+    release: game.release_date ?? '', groups: game.groups.map((g) => g.name).join(', '),
   };
 }
 

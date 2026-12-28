@@ -1,9 +1,11 @@
 <%- include("partials/top") %>
 <section class="banner">
   <div class="wrap">
+    <div class="hero"><div>
     <h1>A place where indie games don't get lost</h1>
     <p>In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later. No comments, no ratings, no rankings.</p>
     <a class="why" href="/why">Why I made this site</a>
+    </div><img src="/assets/shelf.svg" width="420" height="230" alt=""></div>
     <%- include('partials/search') %>
   </div>
 </section>
@@ -20,12 +22,11 @@
   <% } else { %>
   <p class="empty">The shelf is still empty. Be the first to add a game.</p>
   <% } %>
-  <% if (groups.length) { %>
+  <% const listed = groups.filter((g) => g.listed); %>
   <section class="ruled">
-    <div class="head"><div><h2>Groups where these games are shared</h2><p>In alphabetical order. Pick one to see its games.</p></div></div>
-    <div class="row"><% groups.forEach((g) => { %><a class="button" href="/games?group=<%= encodeURIComponent(g.slug) %>"><%= g.name %></a><% }) %></div>
+    <div class="head"><div><h2>Groups that share Indie Shelf</h2><p><%= listed.length ? 'These groups and pages tell people about this site. In alphabetical order.' : 'Do you run a Facebook or Instagram group? Share this site there and your group gets a place here.' %></p></div><div class="row"><% if (listed.length) { %><a class="button" href="/groups">All groups</a><% } %><a class="button" href="/groups/add">Add your group</a></div></div>
+    <% if (listed.length) { %><%- include('partials/groups', { groups: listed.slice(0, 6) }) %><% } %>
   </section>
-  <% } %>
   <section class="call"><div><h2>This site is made for you, the developers</h2><p>Something missing or broken? Tell me, and let's make it better together.</p></div><a class="button go" href="/feedback">Send feedback</a></section>
 </div>
 <script src="/assets/view.js" defer></script>

@@ -5,9 +5,10 @@ import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { EMPTY_FORM, readGameForm, type Errors, type GameForm } from '../gameForm.js';
 import {
-  addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, genres, groups, ownGames, randomGames, recentGames, removePicture,
+  addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, genres, ownGames, randomGames, recentGames, removePicture,
   savedCreators, savedGames, searchGames, toForm, toggleSavedCreator, toggleSavedGame, updateGame, type Filters, type GamePage,
 } from '../games.js';
+import { allGroups } from '../groups.js';
 import { choice, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from '../labels.js';
 import { BadPicture, MAX_PICTURE_MB, MAX_PICTURES, type Picture, type PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
@@ -49,7 +50,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
 
   router.get('/', (req, res) => {
     res.render('home', {
-      title: 'Indie Shelf', genres: genres(db), random: randomGames(db, viewer(req)), recent: recentGames(db, viewer(req)), groups: groups(db), q: '', genre: '',
+      title: 'Indie Shelf', genres: genres(db), random: randomGames(db, viewer(req)), recent: recentGames(db, viewer(req)), groups: allGroups(db), q: '', genre: '',
       description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: '',
     });
   });
@@ -72,7 +73,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     res.render('browse', {
       title: 'All games', ...result, filters, sort, address, genres: genres(db), engines: engines(db), q: filters.q, genre: filters.genre,
       creator: filters.creator ? findCreator(db, filters.creator, viewer(req)) : undefined,
-      group: filters.group ? groups(db).find((g) => g.slug === filters.group) : undefined,
+      group: filters.group ? allGroups(db).find((g) => g.slug === filters.group) : undefined,
       moreOpen: Boolean(filters.store || filters.status || filters.engine || filters.since),
       filtered: Object.values(filters).some(Boolean),
     });
@@ -136,7 +137,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const showForm = (res: Response, status: number, data: { form: GameForm; errors?: Errors; game?: GamePage; notice?: string }): void => {
     res.status(status).render('game-form', {
       title: data.game ? 'Change your game' : 'Add your game', errors: {}, game: null, notice: '', ...data,
-      genres: genres(db), knownGroups: groups(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB,
+      genres: genres(db), knownGroups: allGroups(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB,
     });
   };
 

@@ -190,4 +190,28 @@ export const migrations: string[] = [
     SELECT s.* FROM current_screenshots s JOIN public_games g ON g.id = s.game_id
     WHERE s.status = 'approved';
   `,
+  `
+  -- Groups and pages that tell people about Indie Shelf get a listing with a link.
+  -- Someone asks for it with a link to the post, and the admin approves.
+  ALTER TABLE social_groups ADD COLUMN about TEXT NOT NULL DEFAULT '';
+  ALTER TABLE social_groups ADD COLUMN listed_at TEXT;      -- set = on the list
+  CREATE INDEX social_groups_url ON social_groups (url COLLATE NOCASE);
+
+  CREATE TABLE group_requests (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    group_id    INTEGER REFERENCES social_groups (id) ON DELETE SET NULL,
+    name        TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+    url         TEXT NOT NULL CHECK (url LIKE 'https://%'),
+    about       TEXT NOT NULL CHECK (length(about) BETWEEN 1 AND 160),
+    post_url    TEXT NOT NULL CHECK (post_url LIKE 'https://%'),
+    status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    reject_reason TEXT,
+    created_at  TEXT NOT NULL,
+    reviewed_at TEXT,
+    CHECK (status <> 'rejected' OR reject_reason IS NOT NULL)
+  );
+  CREATE INDEX group_requests_status ON group_requests (status, created_at);
+  CREATE INDEX group_requests_user ON group_requests (user_id);
+  `,
 ];

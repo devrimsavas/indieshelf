@@ -1,11 +1,11 @@
 <%- include('partials/top') %>
 <div class="wrap page admin">
   <h1>Admin</h1>
-  <nav class="row" aria-label="Admin"><% [['pictures', 'Pictures'], ['reports', 'Reports'], ['blocked', 'Blocked and hidden'], ['feedback', 'Feedback']].forEach(([k, l]) => { %><a class="button" href="/admin?tab=<%= k %>"<% if (k === tab) { %> aria-current="page"<% } %>><%= l %> (<%= counts[k] %>)</a><% }) %></nav>
+  <nav class="row" aria-label="Admin"><% [['pictures', 'Pictures'], ['reports', 'Reports'], ['groups', 'Groups'], ['blocked', 'Blocked and hidden'], ['feedback', 'Feedback']].forEach(([k, l]) => { %><a class="button" href="/admin?tab=<%= k %>"<% if (k === tab) { %> aria-current="page"<% } %>><%= l %> (<%= counts[k] %>)</a><% }) %></nav>
   <% if (notice) { %><div class="undo" role="status"><span><%= notice.text %></span><form method="post" action="<%= notice.undo %>"><input type="hidden" name="tab" value="<%= tab %>"><button class="button">Undo</button></form></div><% } %>
   <% const act = (path, label, kind = '') => `<form method="post" action="/admin/${path}"><input type="hidden" name="tab" value="${tab}"><button class="button ${kind}">${label}</button></form>`;
      const block = (p) => p.role === 'admin' ? '' : act(`users/${p.user_id}/block`, 'Block this creator'); %>
-  <% if (!counts[tab]) { %><p class="empty"><%= { pictures: 'No pictures waiting.', reports: 'No open reports.', blocked: 'Nobody is blocked and nothing is hidden.', feedback: 'No new feedback.' }[tab] %></p><% } %>
+  <% if (!counts[tab]) { %><p class="empty"><%= { pictures: 'No pictures waiting.', reports: 'No open reports.', groups: 'No groups waiting.', blocked: 'Nobody is blocked and nothing is hidden.', feedback: 'No new feedback.' }[tab] %></p><% } %>
 
   <% pictures.forEach((p) => { %><article class="review">
     <a class="look" href="/pictures/<%= p.file %>.webp"><img src="/pictures/<%= p.file %>.webp" width="<%= p.width %>" height="<%= p.height %>" alt="Uploaded picture for <%= p.title %>"></a>
@@ -22,6 +22,17 @@
     <p class="message"><%= r.message %></p>
     <div class="row"><%- act(`games/${r.game_id}/hide`, 'Hide game', 'go') %><%- block(r) %><%- act(`reports/${r.id}/close`, 'Nothing wrong') %></div>
   </article><% }) %>
+
+  <% requests.forEach((r) => { %><article class="item">
+    <h2><%= r.name %></h2><p><a href="<%= r.url %>" rel="noopener"><%= r.url %></a></p><p>sent by <%= r.sender %>, <%= niceDate(r.created_at) %>, <%= r.sender_email %></p>
+    <p class="message"><%= r.about %></p>
+    <a class="button play" href="<%= r.post_url %>" rel="noopener">See the post</a>
+    <div class="row decide"><%- act(`groups/${r.id}/approve`, '&#10003;&ensp;Put on the list', 'go') %>
+      <form class="row" method="post" action="/admin/groups/<%= r.id %>/reject"><button class="button">&#10005;&ensp;Reject</button><select name="reason" aria-label="Reason if you reject it"><% groupReasons.forEach((x) => { %><option><%= x %></option><% }) %></select></form>
+      <%- block(r) %></div>
+  </article><% }) %>
+  <% if (listings.length) { %><h2>On the list</h2><% } %>
+  <% listings.forEach((g) => { %><article class="item split"><div><h3><a href="<%= g.url %>" rel="noopener"><%= g.name %></a></h3><p><%= g.about %></p></div><%- act(`listings/${g.id}/remove`, 'Take off the list') %></article><% }) %>
 
   <% users.forEach((u) => { %><article class="item split"><div><h2><%= u.name %></h2><p>Blocked <%= niceDate(u.blocked_at) %>. All games by this person are hidden.</p></div><%- act(`users/${u.id}/unblock`, 'Unblock') %></article><% }) %>
   <% games.forEach((g) => { %><article class="item split"><div><h2><a href="/games/<%= encodeURIComponent(g.slug) %>"><%= g.title %></a></h2><p>Hidden game by <%= g.creator %></p></div><%- act(`games/${g.id}/show`, 'Show again') %></article><% }) %>

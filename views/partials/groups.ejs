@@ -1,0 +1,10 @@
+<div class="listing">
+  <% groups.forEach((g) => { %>
+  <article>
+    <h3><%= g.name %></h3>
+    <p class="where"><%= platformOf(g.url) %>, <%= g.url.replace('https://www.', '') %></p>
+    <p><%= g.about %></p>
+    <div class="row"><a class="button" href="<%= g.url %>" rel="ugc noopener">Visit<span class="hidden"> <%= g.name %></span></a><% if (g.games) { %><a class="button" href="/games?group=<%= encodeURIComponent(g.slug) %>"><%= g.games === 1 ? 'See its game' : `See its ${g.games} games` %></a><% } %></div>
+  </article>
+  <% }) %>
+</div>

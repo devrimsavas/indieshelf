@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { it, type TestContext } from 'node:test';
+import type { GameInput } from '../src/gameForm.js';
+import { parseGroups } from '../src/gameForm.js';
+import { createGame } from '../src/games.js';
+import { groupAddress } from '../src/groups.js';
+import { startSite } from './helpers.js';
+
+const REQUEST = { name: 'Indie Corner', url: 'facebook.com/groups/indiecorner/', about: 'For people who make small games.', post: 'https://www.facebook.com/groups/indiecorner/posts/123' };
+
+async function siteWith(t: TestContext) {
+  const site = await startSite(t);
+  const [member, admin, guest] = [site.visitor(), site.visitor(), site.visitor()];
+  await member.signIn('a@example.com', 'mudlark');
+  await admin.signIn('boss@example.com', 'the_boss');
+  const addGame = (title: string, groups: string) => createGame(site.db, 1, {
+    title, summary: 'x', about: '', genreId: 1, links: [], platforms: [], price: null, status: null, engine: null, language: null, releaseDate: null, groups: parseGroups(groups) as GameInput['groups'],
+  }, []);
+  return { ...site, member, admin, guest, addGame };
+}
+
+it('lists a group with its address only after the admin approved it', async (t) => {
+  const s = await siteWith(t);
+  assert.equal((await s.guest.get('/groups/add')).location, '/login');
+  assert.equal((await s.member.post('/groups/add', REQUEST)).location, '/groups/add?sent=1');
+  assert.ok(!(await s.guest.get('/groups')).body.includes('Indie Corner'));
+  const desk = (await s.admin.get('/admin?tab=groups')).body;
+  assert.match(desk, /Groups \(1\)/);
+  assert.match(desk, /posts\/123/);
+  const done = await s.admin.post('/admin/groups/1/approve');
+  for (const page of ['/groups', '/']) assert.match((await s.guest.get(page)).body, /href="https:\/\/www\.facebook\.com\/groups\/indiecorner"/);
+  assert.match((await s.admin.get(done.location!)).body, /Indie Corner is on the list\.[\s\S]*\/admin\/groups\/1\/reopen/);
+  await s.admin.post('/admin/groups/1/reopen');
+  assert.ok(!(await s.guest.get('/groups')).body.includes('Indie Corner'));
+});
+
+it('tells the sender why a group was not added', async (t) => {
+  const s = await siteWith(t);
+  await s.member.post('/groups/add', REQUEST);
+  await s.admin.post('/admin/groups/1/reject', { reason: 'This is not about games' });
+  assert.match((await s.member.get('/groups/add')).body, /Not added: This is not about games/);
+  assert.equal((await s.member.post('/groups/add', REQUEST)).status, 303); // they may try again
+});
+
+it('joins groups that games already mention, by name or by address', async (t) => {
+  const s = await siteWith(t);
+  s.addGame('One', 'indie corner');
+  s.addGame('Two', 'https://m.facebook.com/groups/IndieCorner');
+  s.addGame('Three', 'Indie Corner, facebook.com/groups/indiecorner');
+  await s.member.post('/groups/add', REQUEST);
+  await s.admin.post('/admin/groups/1/approve');
+  s.addGame('Four', 'https://www.facebook.com/groups/indiecorner?ref=share');
+  assert.equal(s.db.prepare('SELECT count(*) FROM social_groups').pluck().get(), 1);
+  assert.match((await s.guest.get('/groups')).body, /See its 4 games/);
+});
+
+it('takes a group off the list and puts it back', async (t) => {
+  const s = await siteWith(t);
+  await s.member.post('/groups/add', REQUEST);
+  await s.admin.post('/admin/groups/1/approve');
+  await s.admin.post('/admin/listings/1/remove');
+  assert.ok(!(await s.guest.get('/groups')).body.includes('Indie Corner'));
+  await s.admin.post('/admin/listings/1/restore');
+  assert.ok((await s.guest.get('/groups')).body.includes('Indie Corner'));
+});
+
+it('refuses other websites, a missing post and the same group twice', async (t) => {
+  const s = await siteWith(t);
+  const status = async (change: object) => (await s.member.post('/groups/add', { ...REQUEST, ...change })).status;
+  assert.equal(await status({ url: 'https://facebook.com.evil.example/groups/x' }), 400);
+  assert.equal(await status({ url: 'javascript:alert(1)' }), 400);
+  assert.equal(await status({ post: '' }), 400);
+  assert.equal(await status({ post: REQUEST.url }), 400); // the group itself is not a post
+  assert.equal(await status({ name: 'One, two' }), 400);
+  assert.equal(await status({}), 303);
+  assert.equal(await status({}), 400);
+});
+
+it('writes every address of a group the same way', () => {
+  for (const url of ['facebook.com/groups/x', 'http://m.facebook.com/groups/x/', 'https://www.facebook.com/groups/x?ref=share#top']) assert.equal(groupAddress(url)?.url, 'https://www.facebook.com/groups/x');
+  assert.equal(groupAddress('https://www.facebook.com/profile.php?id=123&ref=x')?.url, 'https://www.facebook.com/profile.php?id=123');
+  for (const url of ['https://facebook.com', 'https://a:b@facebook.com/x', 'https://example.com/facebook.com/x', '']) assert.equal(groupAddress(url), null, url);
+});

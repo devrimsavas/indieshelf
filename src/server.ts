@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
 import type { SendMail } from './mailer.js';
+import { platformOf } from './groups.js';
 import { FEEDBACK_KINDS, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from './labels.js';
 import type { PictureStore } from './pictures.js';
 import { accountRoutes } from './routes/account.js';
 import { adminRoutes, adminTodo } from './routes/admin.js';
 import { gameRoutes } from './routes/games.js';
+import { groupRoutes } from './routes/groups.js';
 import { pageRoutes } from './routes/pages.js';
 import { loadUser, sameOrigin } from './session.js';
 import { niceDate } from './text.js';
@@ -20,7 +22,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.set('trust proxy', config.trustProxy);
   app.set('views', path('views'));
   app.set('view engine', 'ejs');
-  Object.assign(app.locals, { niceDate, PLATFORMS, PRICES, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
+  Object.assign(app.locals, { niceDate, platformOf, PLATFORMS, PRICES, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
 
   // Used by Docker and uptime checks: answers only if the database does too.
   app.get('/health', (_req, res) => {
@@ -46,7 +48,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
     res.locals.savedCount = req.user ? db.prepare('SELECT count(*) FROM saved_games sg JOIN public_games g ON g.id = sg.game_id WHERE sg.user_id = ?').pluck().get(req.user.id) : 0;
     if (req.user?.role === 'admin') {
       const todo = adminTodo(db);
-      res.locals.todo = todo.pictures + todo.reports + todo.feedback;
+      res.locals.todo = todo.pictures + todo.reports + todo.groups + todo.feedback;
     }
     next();
   });
@@ -55,6 +57,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
 
   app.use(gameRoutes(db, config, pictures));
   app.use(accountRoutes(db, config, sendMail, pictures));
+  app.use(groupRoutes(db, config));
   app.use(pageRoutes(db));
   app.use('/admin', adminRoutes(db));
 

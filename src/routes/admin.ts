@@ -1,10 +1,11 @@
 // The admin's desk: pictures to approve, reports, blocking and feedback.
 import { Router, type Request } from 'express';
 import type { DB } from '../db.js';
+import { approveRequest, GROUP_REASONS, reopenRequest } from '../groups.js';
 import { REJECT_REASONS } from '../labels.js';
 import { requireAdmin } from '../session.js';
 
-const TABS = ['pictures', 'reports', 'blocked', 'feedback'] as const;
+const TABS = ['pictures', 'reports', 'groups', 'blocked', 'feedback'] as const;
 type Tab = (typeof TABS)[number];
 
 // What each action says afterwards, and the action that takes it back.
@@ -16,6 +17,10 @@ const DONE: Record<string, { text: (name: string) => string; undo: string }> = {
   'users/block': { text: (n) => `${n} is blocked and all their games are hidden.`, undo: 'unblock' },
   'users/unblock': { text: (n) => `${n} is no longer blocked.`, undo: 'block' },
   'reports/close': { text: (n) => `Report about ${n} closed.`, undo: 'reopen' },
+  'groups/approve': { text: (n) => `${n} is on the list.`, undo: 'reopen' },
+  'groups/reject': { text: (n) => `${n} is not on the list.`, undo: 'reopen' },
+  'listings/remove': { text: (n) => `${n} is taken off the list.`, undo: 'restore' },
+  'listings/restore': { text: (n) => `${n} is back on the list.`, undo: 'remove' },
   'feedback/close': { text: () => 'Feedback marked as done.', undo: 'reopen' },
 };
 const NAMES: Record<string, string> = {
@@ -23,17 +28,22 @@ const NAMES: Record<string, string> = {
   games: 'SELECT title FROM games WHERE id = ?',
   users: 'SELECT name FROM users WHERE id = ?',
   reports: 'SELECT g.title FROM reports r JOIN games g ON g.id = r.game_id WHERE r.id = ?',
+  groups: 'SELECT name FROM group_requests WHERE id = ?',
+  listings: 'SELECT name FROM social_groups WHERE id = ?',
   feedback: "SELECT 'feedback' FROM feedback WHERE id = ?",
 };
 
 const PENDING = "FROM screenshots s JOIN public_games g ON g.id = s.game_id JOIN users u ON u.id = g.user_id WHERE s.status = 'pending'";
 const REPORTS = 'FROM reports r JOIN public_games g ON g.id = r.game_id JOIN users u ON u.id = g.user_id WHERE r.closed_at IS NULL';
 
+const REQUESTS = "FROM group_requests r JOIN users u ON u.id = r.user_id WHERE r.status = 'pending' AND u.blocked_at IS NULL";
+
 export function adminTodo(db: DB): Record<Tab, number> {
   const count = (sql: string): number => db.prepare(`SELECT count(*) ${sql}`).pluck().get() as number;
   return {
     pictures: count(PENDING),
     reports: count(REPORTS),
+    groups: count(REQUESTS),
     blocked: count('FROM users WHERE blocked_at IS NOT NULL') + count('FROM games WHERE hidden_at IS NOT NULL'),
     feedback: count('FROM feedback WHERE closed_at IS NULL'),
   };
@@ -50,10 +60,12 @@ export function adminRoutes(db: DB): Router {
     const done = Object.hasOwn(DONE, `${kind}/${String(req.query.did)}`) ? DONE[`${kind}/${String(req.query.did)}`] : undefined;
     const name = done && (db.prepare(NAMES[kind]!).pluck().get(Number(id)) as string | undefined);
     res.render('admin', {
-      title: 'Admin', tab, counts: adminTodo(db), reasons: REJECT_REASONS,
+      title: 'Admin', tab, counts: adminTodo(db), reasons: REJECT_REASONS, groupReasons: GROUP_REASONS,
       notice: done && name ? { text: done.text(name), undo: `/admin/${kind}/${Number(id)}/${done.undo}` } : null,
       pictures: all('pictures', `SELECT s.id, s.file, s.width, s.height, s.replaces_id, g.title, g.slug, g.summary, u.id AS user_id, u.name AS creator, u.role ${PENDING} ORDER BY s.created_at, s.id LIMIT 20`),
       reports: all('reports', `SELECT r.id, r.message, r.contact_email, r.created_at, g.id AS game_id, g.title, g.slug, u.id AS user_id, u.name AS creator, u.role ${REPORTS} ORDER BY r.created_at LIMIT 50`),
+      requests: all('groups', `SELECT r.*, u.name AS sender, u.email AS sender_email, u.role ${REQUESTS} ORDER BY r.created_at LIMIT 50`),
+      listings: all('groups', 'SELECT id, name, url, about FROM social_groups WHERE listed_at IS NOT NULL ORDER BY name_key'),
       users: all('blocked', 'SELECT id, name, blocked_at FROM users WHERE blocked_at IS NOT NULL ORDER BY blocked_at DESC'),
       games: all('blocked', 'SELECT g.id, g.title, g.slug, g.hidden_at, u.name AS creator FROM games g JOIN users u ON u.id = g.user_id WHERE g.hidden_at IS NOT NULL ORDER BY g.hidden_at DESC'),
       feedback: all('feedback', 'SELECT f.*, u.name FROM feedback f LEFT JOIN users u ON u.id = f.user_id WHERE f.closed_at IS NULL ORDER BY f.created_at DESC LIMIT 100'),
@@ -72,6 +84,11 @@ export function adminRoutes(db: DB): Router {
     'users/unblock': { tab: 'blocked', run: (id) => run('UPDATE users SET blocked_at = NULL WHERE id = ?', id) },
     'reports/close': { tab: 'reports', run: (id) => run('UPDATE reports SET closed_at = ? WHERE id = ?', now(), id) },
     'reports/reopen': { tab: 'reports', run: (id) => run('UPDATE reports SET closed_at = NULL WHERE id = ?', id) },
+    'groups/approve': { tab: 'groups', run: (id) => approveRequest(db, id) },
+    'groups/reject': { tab: 'groups', run: (id, req) => run("UPDATE group_requests SET status = 'rejected', reject_reason = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'", GROUP_REASONS.find((r) => r === req.body?.reason) ?? GROUP_REASONS[0], now(), id) },
+    'groups/reopen': { tab: 'groups', run: (id) => reopenRequest(db, id) },
+    'listings/remove': { tab: 'groups', run: (id) => run('UPDATE social_groups SET listed_at = NULL WHERE id = ?', id) },
+    'listings/restore': { tab: 'groups', run: (id) => run('UPDATE social_groups SET listed_at = ? WHERE id = ?', now(), id) },
     'feedback/close': { tab: 'feedback', run: (id) => run('UPDATE feedback SET closed_at = ? WHERE id = ?', now(), id) },
     'feedback/reopen': { tab: 'feedback', run: (id) => run('UPDATE feedback SET closed_at = NULL WHERE id = ?', id) },
   };

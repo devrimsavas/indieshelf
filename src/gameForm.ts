@@ -1,4 +1,5 @@
 // Reads and checks the "Add your game" form.
+import { groupAddress } from './groups.js';
 import { choice, PLATFORMS, PRICES, STATUSES, type Platform, type Price, type Status, type Store } from './labels.js';
 import { block, fold, line } from './text.js';
 
@@ -36,11 +37,9 @@ export function parseGroups(input: string): GroupInput[] | string {
     let name = part;
     let url: string | null = null;
     if (/^(https?:\/\/|www\.|(m\.)?(facebook|instagram)\.com\/)/i.test(part)) {
-      const link = URL.parse(/^https?:/i.test(part) ? part : `https://${part}`);
-      const host = link?.hostname.replace(/^(www|m)\./, '');
-      if (!link || (host !== 'facebook.com' && host !== 'instagram.com')) return 'Only Facebook and Instagram addresses work here. For other places, write the name.';
-      name = host + link.pathname.replace(/\/+$/, '');
-      url = `https://www.${name}`;
+      const address = groupAddress(part);
+      if (!address) return 'Only Facebook and Instagram addresses work here. For other places, write the name.';
+      ({ name, url } = address);
     }
     if ([...name].length > 80) return 'A group name can be 80 characters at most.';
     if (/[<>]/.test(name) || !/[\p{L}\p{N}]/u.test(name)) return `"${name}" is not a group name.`;
