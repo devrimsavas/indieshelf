@@ -1,0 +1,5 @@
+# Copy to .env and change what you need. Everything here is optional for local development.
+PORT=3100
+
+# Folder for the SQLite database and uploaded pictures
+# DATA_DIR=./data

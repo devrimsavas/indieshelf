@@ -1,0 +1,172 @@
+// Database schema, as an ordered list of steps. The database remembers how many
+// it has run (PRAGMA user_version), so a new version of the app only runs the
+// new ones. Never edit a step that is already live: add a new one at the end.
+//
+// All times are UTC ISO strings. Dates without a time are YYYY-MM-DD.
+export const migrations: string[] = [
+  `
+  -- A user is also the creator shown on their games. The email is never public.
+  CREATE TABLE users (
+    id         INTEGER PRIMARY KEY,
+    email      TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    name       TEXT NOT NULL,
+    name_key   TEXT NOT NULL UNIQUE,          -- normalised name, so "Devrim" and "devrim" clash
+    slug       TEXT NOT NULL UNIQUE,
+    role       TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    created_at TEXT NOT NULL,
+    last_login TEXT,
+    blocked_at TEXT                           -- set = blocked, and all their games are hidden
+  );
+
+  -- Only hashes are stored: a leaked database cannot be used to sign in.
+  CREATE TABLE login_tokens (
+    token_hash TEXT PRIMARY KEY,
+    email      TEXT NOT NULL COLLATE NOCASE,
+    name       TEXT,                          -- name picked at sign-up, used when the account is created
+    expires_at TEXT NOT NULL,
+    used_at    TEXT
+  );
+  CREATE INDEX login_tokens_expiry ON login_tokens (expires_at);
+
+  CREATE TABLE sessions (
+    id_hash    TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+  CREATE INDEX sessions_user ON sessions (user_id);
+  CREATE INDEX sessions_expiry ON sessions (expires_at);
+
+  CREATE TABLE genres (
+    id   INTEGER PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL UNIQUE
+  );
+  INSERT INTO genres (slug, name) VALUES
+    ('action', 'Action'), ('adventure', 'Adventure'), ('platformer', 'Platformer'), ('puzzle', 'Puzzle'),
+    ('retro', 'Retro'), ('simulation', 'Simulation'), ('sports', 'Sports'), ('strategy', 'Strategy');
+
+  -- A game is public as soon as it is added. Only its pictures wait for approval.
+  CREATE TABLE games (
+    id           INTEGER PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    genre_id     INTEGER NOT NULL REFERENCES genres (id),
+    slug         TEXT NOT NULL UNIQUE,
+    title        TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 100),
+    summary      TEXT NOT NULL CHECK (length(summary) BETWEEN 1 AND 120),
+    about        TEXT NOT NULL DEFAULT '' CHECK (length(about) <= 5000),
+    dev_status   TEXT CHECK (dev_status IN ('released', 'demo', 'in_development')),
+    price_type   TEXT CHECK (price_type IN ('free', 'paid', 'name_your_price')),
+    engine       TEXT CHECK (length(engine) <= 60),
+    language     TEXT CHECK (length(language) <= 60),
+    release_date TEXT,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL,
+    hidden_at    TEXT                         -- set by the admin
+  );
+  CREATE INDEX games_user ON games (user_id);
+  CREATE INDEX games_genre ON games (genre_id);
+  CREATE INDEX games_created ON games (created_at DESC, id DESC);
+
+  CREATE TABLE game_platforms (
+    game_id  INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    platform TEXT NOT NULL CHECK (platform IN ('web', 'windows', 'mac', 'linux', 'android', 'ios')),
+    PRIMARY KEY (game_id, platform)
+  ) WITHOUT ROWID;
+  CREATE INDEX game_platforms_platform ON game_platforms (platform);
+
+  CREATE TABLE game_links (
+    id       INTEGER PRIMARY KEY,
+    game_id  INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    store    TEXT NOT NULL CHECK (store IN ('itch', 'steam', 'google_play', 'github', 'website')),
+    url      TEXT NOT NULL CHECK (url LIKE 'http://%' OR url LIKE 'https://%'),
+    position INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (game_id, url)
+  );
+  CREATE INDEX game_links_store ON game_links (store);
+
+  -- replaces_id: the approved picture stays public until its replacement is approved.
+  CREATE TABLE screenshots (
+    id            INTEGER PRIMARY KEY,
+    game_id       INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    replaces_id   INTEGER REFERENCES screenshots (id) ON DELETE SET NULL,
+    file          TEXT NOT NULL UNIQUE,
+    width         INTEGER NOT NULL CHECK (width > 0),
+    height        INTEGER NOT NULL CHECK (height > 0),
+    position      INTEGER NOT NULL DEFAULT 0,
+    status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    reject_reason TEXT,
+    created_at    TEXT NOT NULL,
+    reviewed_at   TEXT,
+    CHECK (status <> 'rejected' OR reject_reason IS NOT NULL)
+  );
+  CREATE INDEX screenshots_game ON screenshots (game_id, position);
+  CREATE INDEX screenshots_status ON screenshots (status, created_at);
+
+  -- Facebook and Instagram groups where creators share their games.
+  CREATE TABLE social_groups (
+    id       INTEGER PRIMARY KEY,
+    name     TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+    name_key TEXT NOT NULL UNIQUE,
+    slug     TEXT NOT NULL UNIQUE,
+    url      TEXT CHECK (url LIKE 'https://%')
+  );
+  CREATE TABLE game_groups (
+    game_id  INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    group_id INTEGER NOT NULL REFERENCES social_groups (id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, group_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX game_groups_group ON game_groups (group_id);
+
+  -- A user's private shelf.
+  CREATE TABLE saved_games (
+    user_id  INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    game_id  INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    saved_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, game_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX saved_games_game ON saved_games (game_id);
+
+  CREATE TABLE saved_creators (
+    user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    creator_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    saved_at   TEXT NOT NULL,
+    PRIMARY KEY (user_id, creator_id),
+    CHECK (user_id <> creator_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX saved_creators_creator ON saved_creators (creator_id);
+
+  -- Complaints and feedback are read by the admin only.
+  CREATE TABLE reports (
+    id            INTEGER PRIMARY KEY,
+    game_id       INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    user_id       INTEGER REFERENCES users (id) ON DELETE SET NULL,
+    message       TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 2000),
+    contact_email TEXT,
+    created_at    TEXT NOT NULL,
+    closed_at     TEXT
+  );
+  CREATE INDEX reports_open ON reports (created_at) WHERE closed_at IS NULL;
+  CREATE INDEX reports_game ON reports (game_id);
+
+  CREATE TABLE feedback (
+    id            INTEGER PRIMARY KEY,
+    user_id       INTEGER REFERENCES users (id) ON DELETE SET NULL,
+    kind          TEXT NOT NULL CHECK (kind IN ('idea', 'problem', 'other')),
+    message       TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 2000),
+    contact_email TEXT,
+    created_at    TEXT NOT NULL,
+    closed_at     TEXT
+  );
+  CREATE INDEX feedback_open ON feedback (created_at) WHERE closed_at IS NULL;
+
+  -- The one place that decides what visitors may see.
+  CREATE VIEW public_games AS
+    SELECT g.* FROM games g JOIN users u ON u.id = g.user_id
+    WHERE g.hidden_at IS NULL AND u.blocked_at IS NULL;
+
+  CREATE VIEW public_screenshots AS
+    SELECT s.* FROM screenshots s JOIN public_games g ON g.id = s.game_id
+    WHERE s.status = 'approved';
+  `,
+];
