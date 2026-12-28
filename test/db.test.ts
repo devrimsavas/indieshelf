@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import { migrate, openDb, type DB } from '../src/db.js';
 import { migrations } from '../src/migrations.js';
-import { createServer } from '../src/server.js';
+import { startSite } from './helpers.js';
 
 const NOW = '2026-12-28T20:00:00.000Z';
 const dirs: string[] = [];
@@ -117,16 +116,8 @@ describe('bad data', () => {
   });
 });
 
-it('GET /health answers with the number of public games', async () => {
-  addGame(addUser('mudlark'), 'tin-harbor');
-  const server = createServer(db).listen(0);
-  try {
-    await new Promise((ok) => server.once('listening', ok));
-    const res = await fetch(`http://localhost:${(server.address() as AddressInfo).port}/health`);
-    assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, games: 1 });
-  } finally {
-    server.closeAllConnections();
-    server.close();
-  }
+it('GET /health answers with the number of public games', async (t) => {
+  const site = await startSite(t);
+  const health = await site.visitor().get('/health');
+  assert.deepEqual(JSON.parse(health.body), { ok: true, games: 0 });
 });

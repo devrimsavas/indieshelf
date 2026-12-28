@@ -1,0 +1,8 @@
+<%# The public name, with a live check. Works without JavaScript too: the server checks it again. %>
+<div class="field" data-name-check>
+  <label for="name">Name shown on your games</label>
+  <input id="name" name="name" autocomplete="nickname" maxlength="60" value="<%= name %>" aria-describedby="name-help name-status">
+  <p class="help" id="name-help">Your real name or a nickname, at least <%= min %> characters.<%= optional ? ' Leave it empty and we give you one, like developer123242.' : '' %></p>
+  <p class="status" id="name-status" role="status" data-state="<%= nameCheck ? (nameCheck.ok ? 'ok' : 'bad') : '' %>"><%= nameCheck ? nameCheck.message : '' %></p>
+  <div class="row suggestions"><% (nameCheck ? nameCheck.suggestions : []).forEach((s) => { %><button class="button" type="button"><%= s %></button><% }) %></div>
+</div>

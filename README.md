@@ -6,7 +6,7 @@ In social feeds a new game is gone in a day or two. Here the people who made it 
 
 ## Stack
 
-Node.js, Express, TypeScript and SQLite.
+Node.js, Express, TypeScript, SQLite and EJS pages rendered on the server.
 
 ## Run it locally
 
@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3100/health.
+Then open http://localhost:3100. To sign in, enter any email address: without a mail key the link is printed in the terminal.
 
 Settings are optional: copy `sample_env.txt` to `.env` to change them. The database is created in `data/` on the first start.
 

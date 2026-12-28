@@ -1,0 +1,18 @@
+<%- include('partials/top') %>
+<div class="wrap narrow">
+  <h1>Sign in or join</h1>
+  <p class="lead">No password. We email you a link, you click it, you are in.</p>
+  <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/login">
+    <div class="field">
+      <label for="email">Email (never shown)</label>
+      <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" value="<%= email %>">
+      <% if (emailError) { %><p class="status" data-state="bad" role="alert"><%= emailError %></p><% } %>
+    </div>
+    <%- include('partials/name-field', { optional: true }) %>
+    <p class="help">Been here before? Leave the name empty, we know it already.</p>
+    <button class="button main">Email me a link</button>
+  </form>
+</div>
+<script src="/assets/name-check.js" defer></script>
+<%- include('partials/bottom') %>

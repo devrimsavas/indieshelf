@@ -1,5 +1,19 @@
-# Copy to .env and change what you need. Everything here is optional for local development.
+# Copy to .env and change what you need. Everything is optional for local development.
 PORT=3100
 
 # Folder for the SQLite database and uploaded pictures
 # DATA_DIR=./data
+
+# Public address of the site, used in the sign-in emails
+# APP_URL=http://localhost:3100
+
+# The account that signs in with this email is the admin
+# ADMIN_EMAIL=you@example.com
+
+# Email goes through Resend. Without a key the sign-in link is printed in the terminal.
+# With NODE_ENV=production the key is required.
+# RESEND_API_KEY=re_your_api_key
+# MAIL_FROM=Indie Shelf <noreply@example.com>
+
+# How many proxies are in front of the app (0 = none)
+# TRUST_PROXY=0

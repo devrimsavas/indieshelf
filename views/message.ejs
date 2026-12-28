@@ -1,0 +1,7 @@
+<%- include('partials/top') %>
+<div class="wrap narrow">
+  <h1><%= title %></h1>
+  <p class="lead"><%= text %></p>
+  <% if (locals.action) { %><a class="button main" href="<%= action.href %>"><%= action.label %></a><% } %>
+</div>
+<%- include('partials/bottom') %>

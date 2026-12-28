@@ -1,0 +1,21 @@
+<%- include('partials/top') %>
+<div class="wrap narrow">
+  <h1>Your account</h1>
+  <p class="lead">Signed in as <%= user.email %>. Only you can see this address.</p>
+  <% if (saved) { %><p class="alert" role="status">Your name is saved.</p><% } %>
+  <form method="post" action="/account/name">
+    <%- include('partials/name-field', { optional: false }) %>
+    <button class="button main">Save name</button>
+  </form>
+  <section class="danger">
+    <h2>Delete my account</h2>
+    <p>This removes your account and every game you added. It cannot be undone.</p>
+    <form method="post" action="/account/delete">
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required> Yes, delete everything</label>
+      <% if (deleteError) { %><p class="status" data-state="bad" role="alert"><%= deleteError %></p><% } %>
+      <button class="button">Delete my account</button>
+    </form>
+  </section>
+</div>
+<script src="/assets/name-check.js" defer></script>
+<%- include('partials/bottom') %>
