@@ -89,9 +89,8 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .join > div { flex: 1 1 320px; }
 .join h2 { font-size: 17px; letter-spacing: 0; }
 .join p { margin: 3px 0 0; font-size: 15px; color: var(--muted); }
-.join .icon { width: 24px; height: 24px; }
-.join .button .icon { width: 18px; height: 18px; }
-@media (max-width: 520px) { .join > .emblem { display: none; } }
+.social { display: flex; gap: 10px; }
+.social .icon { width: 30px; height: 30px; }
 .emblem { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9px; background: #3a4278; color: #fff; font-size: 17px; font-weight: 700; object-fit: cover; }
 .who { display: flex; align-items: center; gap: 14px; }
 .finder .wrap { padding-block: 18px 4px; }
