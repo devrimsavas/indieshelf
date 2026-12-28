@@ -29,3 +29,32 @@ Settings are optional: copy `sample_env.txt` to `.env` to change them. The datab
 npm test
 npm run typecheck
 ```
+
+## Put it online
+
+The site runs in Docker and only listens on `127.0.0.1:3100`. A Cloudflare Tunnel on the server forwards the domain to that address. The public address is set in `docker-compose.yml`.
+
+On the server:
+
+```bash
+git clone https://github.com/devrimsavas/indieshelf.git
+cd indieshelf
+nano .env
+docker compose up -d --build
+```
+
+`.env` needs three lines:
+
+```
+ADMIN_EMAIL=you@example.com
+RESEND_API_KEY=re_your_api_key
+MAIL_FROM=Indie Shelf <noreply@example.com>
+```
+
+To update: `git pull && docker compose up -d --build`. The database and the pictures are on the `indieshelf-data` volume and stay where they are.
+
+### Backups
+
+`scripts/backup.sh` saves the database and the pictures to `~/indieshelf-backups` while the site is running, and keeps the newest 14. Run it once by hand, then add the line at the top of the script to `crontab -e`. Copy the folder to another machine as well: a backup on the same server is lost together with it.
+
+`scripts/restore.sh <folder>` puts a backup back.

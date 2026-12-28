@@ -11,7 +11,7 @@ PORT=3100
 # ADMIN_EMAIL=you@example.com
 
 # Email goes through Resend. Without a key the sign-in link is printed in the terminal.
-# With NODE_ENV=production the key is required.
+# On the live site (docker-compose.yml) the key is required.
 # RESEND_API_KEY=re_your_api_key
 # MAIL_FROM=Indie Shelf <noreply@example.com>
 

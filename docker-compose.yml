@@ -1,0 +1,27 @@
+services:
+  indieshelf:
+    build: .
+    image: indieshelf
+    container_name: indieshelf
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3100:3100"   # only this machine: the Cloudflare tunnel forwards the domain here
+    env_file:
+      - .env                    # ADMIN_EMAIL, RESEND_API_KEY, MAIL_FROM
+    environment:                # these win over .env, so a .env from a development machine does no harm
+      NODE_ENV: production
+      DATA_DIR: /data
+      PORT: "3100"
+      APP_URL: https://indieshelf.no
+      TRUST_PROXY: "1"          # the tunnel, so rate limits count visitors and not the tunnel
+    volumes:
+      - indieshelf-data:/data   # the database and the pictures
+    mem_limit: 768m             # leaves room for the other sites on the server
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  indieshelf-data:
+    name: indieshelf-data
