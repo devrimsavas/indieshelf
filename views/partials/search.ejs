@@ -1,7 +1,7 @@
 <%# The search box and the genres, on the front page and above the results. %>
 <form class="search" action="/games" role="search">
   <input name="q" type="search" aria-label="Search games" placeholder="Game, creator or a word from the description" value="<%= q %>">
-  <button class="button go"><%- icon("search") %>Search</button>
+  <button class="button"><%- icon("search") %>Search</button>
 </form>
 <div class="genres">
   <% genres.forEach((g) => { const on = g.slug === genre; %>

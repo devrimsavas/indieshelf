@@ -26,7 +26,7 @@
     <div class="head"><div><h2>Groups that share Indie Shelf</h2><p><%= listed.length ? 'These groups and pages tell people about this site. In alphabetical order.' : 'Do you run a Facebook or Instagram group? Share this site there and your group gets a place here.' %></p></div><div class="row"><% if (listed.length) { %><a class="button" href="/groups"><%- icon("group") %>All groups</a><% } %><a class="button" href="/groups/add"><%- icon("plus") %>Add your group</a></div></div>
     <% if (listed.length) { %><%- include('partials/groups', { groups: listed.slice(0, 6) }) %><% } %>
   </section>
-  <section class="call"><div><h2>This site is made for you, the developers</h2><p>Something missing or broken? Tell me, and let's make it better together.</p></div><a class="button go" href="/feedback"><%- icon("chat") %>Send feedback</a></section>
+  <section class="call"><div><h2>This site is made for you, the developers</h2><p>Something missing or broken? Tell me, and let's make it better together.</p></div><a class="button" href="/feedback"><%- icon("chat") %>Send feedback</a></section>
 </div>
 <script src="/assets/view.js" defer></script>
 <%- include('partials/bottom') %>

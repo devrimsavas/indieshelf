@@ -2,7 +2,7 @@
 <section class="finder"><div class="wrap"><%- include('partials/search') %></div></section>
 <div class="wrap page">
   <section>
-    <div class="head"><div><h1>Picked at random</h1><p>A new set every time. Every game has the same chance.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button go" href="/random"><%- icon("shuffle") %>Pick again</a></div></div>
+    <div class="head"><div><h1>Picked at random</h1><p>A new set every time. Every game has the same chance.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/random"><%- icon("shuffle") %>Pick again</a></div></div>
     <% if (games.length) { %><%- include('partials/games', { games }) %><% } else { %><p class="empty">The shelf is still empty. Be the first to add a game.</p><% } %>
   </section>
 </div>
