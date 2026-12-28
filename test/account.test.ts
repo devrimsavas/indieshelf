@@ -164,3 +164,22 @@ it('tells people what is kept about them, before they sign in', async (t) => {
   assert.match((await guest.get('/login')).body, /href="\/privacy"/);
   assert.equal((await guest.get('/privacy')).status, 200);
 });
+
+it('shows the admin who joined, who asked for a link and whose email failed', async (t) => {
+  const s = await startSite(t);
+  const [admin, member, stranger] = [s.visitor(), s.visitor(), s.visitor()];
+  await admin.signIn('boss@example.com', 'the_boss');
+  await member.signIn('a@example.com', 'mudlark');
+  await stranger.post('/login', { email: 'late@example.com', name: '' });
+  await stranger.post('/login', { email: 'late@example.com', name: '' });
+  s.mailFails = true;
+  await stranger.post('/login', { email: 'lost@example.com', name: '' });
+  const page = (await admin.get('/admin?tab=members')).body;
+  assert.match(page, /Members \(2\)/);
+  assert.match(page, /mudlark[\s\S]*mailto:a@example\.com/);
+  assert.match(page, /<td>late@example\.com<\/td><td>Never got in<\/td><td>[^<]+<\/td><td>2<\/td><td>Yes/);
+  assert.match(page, /<td>lost@example\.com<\/td><td>Never got in<\/td><td>[^<]+<\/td><td>1<\/td><td>No, it failed/);
+  assert.equal((await member.get('/admin?tab=members')).status, 404);
+  await member.post('/account/delete', { confirm: 'yes' });
+  assert.ok(!(await admin.get('/admin?tab=members')).body.includes('a@example.com'));
+});

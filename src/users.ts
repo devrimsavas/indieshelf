@@ -28,6 +28,13 @@ export function createLoginToken(db: DB, email: string, name: string, draftHash:
   return token;
 }
 
+/** Notes that someone asked for a link. Forgotten after 30 days. */
+export function noteLoginRequest(db: DB, email: string, sent: boolean): void {
+  db.prepare('DELETE FROM login_requests WHERE asked_at <= ?').run(later(-30 * 24 * 60));
+  db.prepare(`INSERT INTO login_requests (email, asked_at, sent) VALUES (?, ?, ?)
+    ON CONFLICT (email) DO UPDATE SET asked_at = excluded.asked_at, sent = excluded.sent, times = times + 1`).run(email, now(), sent ? 1 : 0);
+}
+
 export function isTokenValid(db: DB, token: string): boolean {
   return db.prepare('SELECT 1 FROM login_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?').get(hash(token), now()) !== undefined;
 }
@@ -79,6 +86,7 @@ export function deleteUser(db: DB, user: User): string[] {
   return db.transaction(() => {
     const files = db.prepare('SELECT s.file FROM screenshots s JOIN games g ON g.id = s.game_id WHERE g.user_id = ?').pluck().all(user.id) as string[];
     db.prepare('DELETE FROM login_tokens WHERE email = ?').run(user.email);
+    db.prepare('DELETE FROM login_requests WHERE email = ?').run(user.email);
     db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
     return files;
   })();

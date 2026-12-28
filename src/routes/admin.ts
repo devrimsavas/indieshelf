@@ -5,7 +5,7 @@ import { approveRequest, GROUP_REASONS, reopenRequest } from '../groups.js';
 import { REJECT_REASONS } from '../labels.js';
 import { requireAdmin } from '../session.js';
 
-const TABS = ['pictures', 'reports', 'groups', 'blocked', 'feedback'] as const;
+const TABS = ['pictures', 'reports', 'groups', 'members', 'blocked', 'feedback'] as const;
 type Tab = (typeof TABS)[number];
 
 // What each action says afterwards, and the action that takes it back.
@@ -44,6 +44,7 @@ export function adminTodo(db: DB): Record<Tab, number> {
     pictures: count(PENDING),
     reports: count(REPORTS),
     groups: count(REQUESTS),
+    members: count('FROM users'),
     blocked: count('FROM users WHERE blocked_at IS NOT NULL') + count('FROM games WHERE hidden_at IS NOT NULL'),
     feedback: count('FROM feedback WHERE closed_at IS NULL'),
   };
@@ -66,6 +67,9 @@ export function adminRoutes(db: DB): Router {
       reports: all('reports', `SELECT r.id, r.message, r.contact_email, r.created_at, g.id AS game_id, g.title, g.slug, u.id AS user_id, u.name AS creator, u.role ${REPORTS} ORDER BY r.created_at LIMIT 50`),
       requests: all('groups', `SELECT r.*, u.name AS sender, u.email AS sender_email, u.role ${REQUESTS} ORDER BY r.created_at LIMIT 50`),
       listings: all('groups', 'SELECT id, name, url, about, emblem FROM social_groups WHERE listed_at IS NOT NULL ORDER BY name_key'),
+      members: all('members', `SELECT u.id AS user_id, u.name, u.slug, u.email, u.role, u.created_at, u.last_login, u.blocked_at, (SELECT count(*) FROM games WHERE user_id = u.id) AS games
+        FROM users u ORDER BY u.created_at DESC, u.id DESC LIMIT 500`),
+      logins: all('members', 'SELECT r.email, r.asked_at, r.times, r.sent, u.name FROM login_requests r LEFT JOIN users u ON u.email = r.email ORDER BY r.asked_at DESC LIMIT 200'),
       users: all('blocked', 'SELECT id, name, blocked_at FROM users WHERE blocked_at IS NOT NULL ORDER BY blocked_at DESC'),
       games: all('blocked', 'SELECT g.id, g.title, g.slug, g.hidden_at, u.name AS creator FROM games g JOIN users u ON u.id = g.user_id WHERE g.hidden_at IS NOT NULL ORDER BY g.hidden_at DESC'),
       feedback: all('feedback', 'SELECT f.*, u.name FROM feedback f LEFT JOIN users u ON u.id = f.user_id WHERE f.closed_at IS NULL ORDER BY f.created_at DESC LIMIT 100'),

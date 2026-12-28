@@ -1,11 +1,11 @@
 <%- include('partials/top') %>
 <div class="wrap page admin">
   <h1>Admin</h1>
-  <nav class="row" aria-label="Admin"><% [['pictures', 'Pictures'], ['reports', 'Reports'], ['groups', 'Groups'], ['blocked', 'Blocked and hidden'], ['feedback', 'Feedback']].forEach(([k, l]) => { %><a class="button" href="/admin?tab=<%= k %>"<% if (k === tab) { %> aria-current="page"<% } %>><%= l %> (<%= counts[k] %>)</a><% }) %></nav>
+  <nav class="row" aria-label="Admin"><% [['pictures', 'Pictures'], ['reports', 'Reports'], ['groups', 'Groups'], ['members', 'Members'], ['blocked', 'Blocked and hidden'], ['feedback', 'Feedback']].forEach(([k, l]) => { %><a class="button" href="/admin?tab=<%= k %>"<% if (k === tab) { %> aria-current="page"<% } %>><%= l %> (<%= counts[k] %>)</a><% }) %></nav>
   <% if (notice) { %><div class="undo" role="status"><span><%= notice.text %></span><form method="post" action="<%= notice.undo %>"><input type="hidden" name="tab" value="<%= tab %>"><button class="button">Undo</button></form></div><% } %>
   <% const act = (path, label, kind = '') => `<form method="post" action="/admin/${path}"><input type="hidden" name="tab" value="${tab}"><button class="button ${kind}">${label}</button></form>`;
      const block = (p) => p.role === 'admin' ? '' : act(`users/${p.user_id}/block`, 'Block this creator'); %>
-  <% if (!counts[tab]) { %><p class="empty"><%= { pictures: 'No pictures waiting.', reports: 'No open reports.', groups: 'No groups waiting.', blocked: 'Nobody is blocked and nothing is hidden.', feedback: 'No new feedback.' }[tab] %></p><% } %>
+  <% if (!counts[tab]) { %><p class="empty"><%= { pictures: 'No pictures waiting.', reports: 'No open reports.', groups: 'No groups waiting.', members: 'Nobody has joined yet.', blocked: 'Nobody is blocked and nothing is hidden.', feedback: 'No new feedback.' }[tab] %></p><% } %>
 
   <% pictures.forEach((p) => { %><article class="review">
     <a class="look" href="/pictures/<%= p.file %>.webp"><img src="/pictures/<%= p.file %>.webp" width="<%= p.width %>" height="<%= p.height %>" alt="Uploaded picture for <%= p.title %>"></a>
@@ -33,6 +33,14 @@
   </article><% }) %>
   <% if (listings.length) { %><h2>On the list</h2><% } %>
   <% listings.forEach((g) => { %><article class="item split"><div><h3><a href="<%= g.url %>" rel="noopener"><%= g.name %></a></h3><p><%= g.about %></p></div><%- act(`listings/${g.id}/remove`, 'Take off the list') %></article><% }) %>
+
+  <% members.forEach((m) => { %><article class="item split"><div><h3><%= m.name %></h3><p><a href="mailto:<%= m.email %>"><%= m.email %></a></p>
+    <p class="help">Joined <%= niceDate(m.created_at) %>, <%= m.last_login ? `last signed in ${niceDate(m.last_login)}` : 'never signed in' %>, <% if (m.games) { %><a href="/games?creator=<%= encodeURIComponent(m.slug) %>"><%= m.games === 1 ? '1 game' : `${m.games} games` %></a><% } else { %>no games<% } %><%= m.blocked_at ? '. Blocked.' : '' %></p></div><%- m.blocked_at ? '' : block(m) %></article><% }) %>
+  <% if (tab === 'members') { %><section><h2>Sign-in links, last 30 days</h2>
+    <% if (!logins.length) { %><p>Nobody asked for a link yet.</p><% } else { %>
+    <div class="table"><table><thead><tr><th>Email</th><th>Member</th><th>Last asked</th><th>Times</th><th>Email sent</th></tr></thead><tbody>
+      <% logins.forEach((l) => { %><tr><td><%= l.email %></td><td><%= l.name ?? 'Never got in' %></td><td><%= new Date(l.asked_at).toLocaleString('en-GB', { timeZone: 'Europe/Oslo', dateStyle: 'medium', timeStyle: 'short' }) %></td><td><%= l.times %></td><td><%= l.sent ? 'Yes' : 'No, it failed' %></td></tr><% }) %>
+    </tbody></table></div><% } %></section><% } %>
 
   <% users.forEach((u) => { %><article class="item split"><div><h2><%= u.name %></h2><p>Blocked <%= niceDate(u.blocked_at) %>. All games by this person are hidden.</p></div><%- act(`users/${u.id}/unblock`, 'Unblock') %></article><% }) %>
   <% games.forEach((g) => { %><article class="item split"><div><h2><a href="/games/<%= encodeURIComponent(g.slug) %>"><%= g.title %></a></h2><p>Hidden game by <%= g.creator %></p></div><%- act(`games/${g.id}/show`, 'Show again') %></article><% }) %>

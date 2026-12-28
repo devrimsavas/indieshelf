@@ -267,6 +267,10 @@ fieldset .check { margin-right: 14px; }
 
 .admin { gap: 24px; }
 .admin p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.table { overflow-x: auto; margin-top: 12px; }
+.table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line-soft); text-align: left; white-space: nowrap; }
+.table th { color: var(--muted); font-weight: 600; }
 .undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-radius: 8px; background: var(--soft); font-weight: 600; }
 .review { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; padding-bottom: 28px; border-bottom: 1px solid var(--line-soft); }
 @media (max-width: 760px) { .review { grid-template-columns: minmax(0, 1fr); } }

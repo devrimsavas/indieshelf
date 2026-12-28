@@ -8,7 +8,7 @@ import { checkName, cleanName, NAME_MAX, NAME_MIN } from '../names.js';
 import type { PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
 import { clearDraftCookie, clearSessionCookie, readDraftId, readSessionId, requireUser, setSessionCookie } from '../session.js';
-import { createLoginToken, deleteUser, endSession, isBlocked, isTokenValid, renameUser, signIn } from '../users.js';
+import { createLoginToken, deleteUser, endSession, isBlocked, isTokenValid, noteLoginRequest, renameUser, signIn } from '../users.js';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MINUTE = 60_000;
@@ -46,8 +46,10 @@ export function accountRoutes(db: DB, config: Config, sendMail: SendMail, pictur
           subject: 'Sign in to Indie Shelf',
           text: `Click to sign in to Indie Shelf:\n\n${link}\n\nThe link works once, for 15 minutes. If you did not ask for it, you can ignore this email.`,
         });
+        noteLoginRequest(db, email, true);
       } catch (e) {
         console.error('[mail]', e);
+        noteLoginRequest(db, email, false);
         return showLogin(req, res, 502, { email, name, error: 'We could not send the email. Please try again in a moment.' });
       }
     }

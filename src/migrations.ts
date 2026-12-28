@@ -219,4 +219,14 @@ export const migrations: string[] = [
   ALTER TABLE group_requests ADD COLUMN emblem TEXT;
   ALTER TABLE social_groups ADD COLUMN emblem TEXT;
   `,
+  `
+  -- Who asked for a sign-in link, so the admin can see who tried and never got in. Kept for 30 days.
+  CREATE TABLE login_requests (
+    email    TEXT PRIMARY KEY COLLATE NOCASE,
+    asked_at TEXT NOT NULL,                   -- the last time
+    times    INTEGER NOT NULL DEFAULT 1,
+    sent     INTEGER NOT NULL CHECK (sent IN (0, 1)) -- 0 = the last email could not be sent
+  ) WITHOUT ROWID;
+  CREATE INDEX login_requests_asked ON login_requests (asked_at);
+  `,
 ];
