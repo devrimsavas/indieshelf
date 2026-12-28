@@ -13,7 +13,8 @@ const EMPTY = { name: '', url: '', about: '', post: '' };
 
 export function groupRoutes(db: DB, config: Config, store: PictureStore): Router {
   const router = Router();
-  const requestsPerUser = rateLimiter(10, 24 * 3_600_000);
+  const triesPerUser = rateLimiter(20, 3_600_000);
+  const requestsPerUser = rateLimiter(3, 24 * 3_600_000); // only what was really sent counts, not a form with a mistake in it
 
   router.get('/groups', (_req, res) => res.render('groups', { title: 'Groups', groups: allGroups(db) }));
 
@@ -35,7 +36,7 @@ export function groupRoutes(db: DB, config: Config, store: PictureStore): Router
     if (!post) errors.post = 'Enter the address of your post on Facebook or Instagram.';
     else if (address && groupAddress(form.post)?.url.toLowerCase() === address.url.toLowerCase()) errors.post = 'This is the address of the group. Open the post itself and copy its address.';
     if (res.locals.uploadError) errors.emblem = res.locals.uploadError;
-    if (!Object.keys(errors).length && !requestsPerUser(String(req.user!.id))) errors.name = 'Too many groups in one day. Please try again tomorrow.';
+    if (!Object.keys(errors).length && !triesPerUser(String(req.user!.id))) errors.name = 'Too many tries. Please try again in an hour.';
     let emblem: string | null = null;
     const file = uploadedFiles(req)[0];
     if (file && !Object.keys(errors).length) {
@@ -45,6 +46,10 @@ export function groupRoutes(db: DB, config: Config, store: PictureStore): Router
         if (!(e instanceof BadPicture)) throw e;
         errors.emblem = e.message;
       }
+    }
+    if (!Object.keys(errors).length && !requestsPerUser(String(req.user!.id))) {
+      errors.name = 'You can send 3 groups a day. Please try again tomorrow.';
+      if (emblem) store.remove([emblem]);
     }
     if (Object.keys(errors).length) {
       if (file && !errors.emblem) errors.emblem = 'Please choose the emblem again.'; // a browser never fills in a file for us

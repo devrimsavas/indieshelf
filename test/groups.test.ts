@@ -120,3 +120,12 @@ it('invites groups on the front page until the first one is there', async (t) =>
   assert.ok(!after.includes('Do you run a Facebook'));
   assert.match(after, /href="\/groups"[\s\S]*Groups that share[\s\S]*>IC<[\s\S]*Your group/);
 });
+
+it('takes 3 groups a day from one person, and does not count mistakes', async (t) => {
+  const s = await siteWith(t);
+  const send = async (n: number, change = {}) => s.member.post('/groups/add', { ...REQUEST, name: `Club ${n}`, url: `facebook.com/groups/club${n}`, ...change });
+  for (let n = 0; n < 5; n++) assert.equal((await send(n, { about: '' })).status, 400);
+  for (let n = 1; n <= 3; n++) assert.equal((await send(n)).status, 303);
+  assert.match((await send(4)).body, /3 groups a day/);
+  assert.equal(s.db.prepare('SELECT count(*) FROM group_requests').pluck().get(), 3);
+});

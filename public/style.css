@@ -2,8 +2,8 @@
 @font-face { font-family: Geist; src: url(/assets/fonts/geist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
 
 :root { --blue: #1a2be0; --yellow: #eab308; --dark: #0c0f24; --focus: #ff7a00; }
-:root, [data-theme=light] { color-scheme: light; --bg: #f3efe9; --shine: #fff; --panel: #e7dfcf; --field: #fffdf9; --rim: #cbbfa5; --key: #fffdf9; --edge: #b3a78f; --ink: #1a1e3c; --muted: #50526a; --soft: #e2dac8; --link: #1a2bc0; --foot: #1a1e3c; --sheet: #fbf8f2; --sketch: #6b4f2e59; --line: #8a8168; --line-soft: #d5cab3; --card: #fcfaf5; --on: #1a1e3c; --on-ink: #fff; --by: #5d6280; --lift: 0 1px 2px #4a3b1a1f, 0 6px 16px #4a3b1a21; --drop: 0 1px 2px #4a3b1a26, 0 14px 34px #4a3b1a2e; }
-[data-theme=dark] { color-scheme: dark; --bg: #0d0f1f; --ink: #f4f5ff; --muted: #b9bfdf; --soft: #262b4d; --link: #a9b4ff; --foot: #1a1e3c; --panel: #1a1e3c; --field: #0d0f1f; --rim: #343a5e; --key: #20253f; --edge: #070814; --shine: #2c3256; --sheet: #1a1e3c; --sketch: #9aa6dc45; --line: #5f6899; --line-soft: #2b3054; --card: #191c37; --on: #454d80; --on-ink: #fff; --by: #99a1c9; --lift: 0 1px 2px #0007, 0 8px 20px #0007; --drop: 0 1px 2px #0008, 0 16px 38px #000a; }
+:root, [data-theme=light] { color-scheme: light; --bg: #f3efe9; --shine: #fff; --panel: #e7dfcf; --field: #fffdf9; --rim: #cbbfa5; --key: #fffdf9; --edge: #b3a78f; --ink: #1a1e3c; --muted: #50526a; --soft: #e2dac8; --link: #1a2bc0; --foot: #1a1e3c; --sheet: #fbf8f2; --sketch: #6b4f2e59; --call: #dfe1f3; --call-key: #2f3a8c; --call-edge: #1e2660; --line: #8a8168; --line-soft: #d5cab3; --card: #fcfaf5; --on: #1a1e3c; --on-ink: #fff; --by: #5d6280; --lift: 0 1px 2px #4a3b1a1f, 0 6px 16px #4a3b1a21; --drop: 0 1px 2px #4a3b1a26, 0 14px 34px #4a3b1a2e; }
+[data-theme=dark] { color-scheme: dark; --bg: #0d0f1f; --ink: #f4f5ff; --muted: #b9bfdf; --soft: #262b4d; --link: #a9b4ff; --foot: #1a1e3c; --panel: #1a1e3c; --field: #0d0f1f; --rim: #343a5e; --key: #20253f; --edge: #070814; --shine: #2c3256; --sheet: #1a1e3c; --sketch: #9aa6dc45; --call: #272d58; --call-key: #5362bd; --call-edge: #333e80; --line: #5f6899; --line-soft: #2b3054; --card: #191c37; --on: #454d80; --on-ink: #fff; --by: #99a1c9; --lift: 0 1px 2px #0007, 0 8px 20px #0007; --drop: 0 1px 2px #0008, 0 16px 38px #000a; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -85,10 +85,11 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .backers .yours { border-style: dashed; border-color: var(--line); background: none; color: var(--muted); }
 .backers .yours .emblem { background: none; color: inherit; }
 @media (max-width: 700px) { .backers ul { flex-wrap: nowrap; margin-right: -20px; padding: 0 20px 4px 0; overflow-x: auto; } .backers li { flex: none; } } /* one row to swipe, so the search stays near the top */
-.join { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 12px; }
+.join { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--call); }
 .join > div { flex: 1 1 320px; }
-.join h2 { font-size: 17px; letter-spacing: 0; }
-.join p { margin: 3px 0 0; font-size: 15px; color: var(--muted); }
+.join h2 { font-size: 20px; letter-spacing: -.01em; }
+.join .button { --edge: var(--call-edge); --shine: #fff3; border-color: transparent; background: var(--call-key); color: #fff; }
+.join p { margin: 3px 0 0; }
 .social { display: flex; gap: 10px; }
 .social .icon { width: 30px; height: 30px; }
 .emblem { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9px; background: #3a4278; color: #fff; font-size: 17px; font-weight: 700; object-fit: cover; }
