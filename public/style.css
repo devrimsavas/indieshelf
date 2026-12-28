@@ -263,7 +263,8 @@ fieldset .check { margin-right: 14px; }
 .signed p { margin: 0; }
 .signed a { flex: none; }
 .signed p a { flex: initial; }
-.signed img { display: block; border-radius: 50%; }
+.signed img { display: block; filter: drop-shadow(0 3px 5px #0006); }
+@media (max-width: 460px) { .signed img { width: 116px; height: auto; } }
 
 .admin { gap: 24px; }
 .admin p { margin: 6px 0 0; overflow-wrap: anywhere; }
