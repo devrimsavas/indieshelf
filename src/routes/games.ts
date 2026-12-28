@@ -79,7 +79,6 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
       title: 'All games', ...result, filters, sort, address, genres: genres(db), engines: engines(db), q: filters.q, genre: filters.genre,
       creator: filters.creator ? findCreator(db, filters.creator, viewer(req)) : undefined,
       group: filters.group ? allGroups(db).find((g) => g.slug === filters.group) : undefined,
-      moreOpen: Boolean(filters.store || filters.status || filters.engine || filters.since),
       filtered: Object.values(filters).some(Boolean),
     });
   });

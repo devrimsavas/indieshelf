@@ -5,20 +5,13 @@
 <form class="filters" action="/games" data-auto-submit>
   <div class="wrap">
     <% ['q', 'genre', 'creator', 'group'].filter((k) => filters[k]).forEach((k) => { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% }) %>
-    <div class="fields">
-      <label>Plays on<select name="platform"><option value="">Any platform</option><%- options(Object.entries(PLATFORMS), filters.platform) %></select></label>
-      <label>Price<select name="price"><option value="">Any price</option><%- options(Object.entries(PRICES), filters.price) %></select></label>
-      <label>Sort by<select name="sort"><%- options(Object.entries(SORTS), sort) %></select></label>
-    </div>
-    <details<%= moreOpen ? ' open' : '' %>>
-      <summary>More filters</summary>
-      <div class="fields">
-        <label>Published on<select name="store"><option value="">Anywhere</option><%- options(Object.entries(STORES), filters.store) %></select></label>
-        <label>Status<select name="status"><option value="">Any status</option><%- options(Object.entries(STATUSES), filters.status) %></select></label>
-        <label>Engine<select name="engine"><option value="">Any engine</option><%- options(engines.map((e) => [e, e]), filters.engine) %></select></label>
-        <label>Added since<input type="date" name="since" value="<%= filters.since %>"></label>
-      </div>
-    </details>
+    <label>Plays on<select name="platform"><option value="">Any platform</option><%- options(Object.entries(PLATFORMS), filters.platform) %></select></label>
+    <label>Price<select name="price"><option value="">Any price</option><%- options(Object.entries(PRICES), filters.price) %></select></label>
+    <label>Published on<select name="store"><option value="">Anywhere</option><%- options(Object.entries(STORES), filters.store) %></select></label>
+    <label>Status<select name="status"><option value="">Any status</option><%- options(Object.entries(STATUSES), filters.status) %></select></label>
+    <label>Engine<select name="engine"><option value="">Any engine</option><%- options(engines.map((e) => [e, e]), filters.engine) %></select></label>
+    <label>Added since<input type="date" name="since" value="<%= filters.since %>"></label>
+    <label>Sort by<select name="sort"><%- options(Object.entries(SORTS), sort) %></select></label>
     <noscript><button class="button">Use these filters</button></noscript>
   </div>
 </form>
