@@ -257,6 +257,8 @@ fieldset .check { margin-right: 14px; }
 @media (max-width: 560px) { .shot { grid-template-columns: minmax(0, 1fr); } }
 .prose { font-size: 18px; line-height: 1.65; }
 .prose h2 { margin-top: 36px; }
+.prose ul { padding-left: 22px; }
+.prose li + li { margin-top: 8px; }
 .prose .row { margin-top: 32px; }
 .signed { display: flex; align-items: center; gap: 18px; margin-top: 28px; }
 .signed p { margin: 0; }

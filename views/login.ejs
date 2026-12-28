@@ -11,7 +11,7 @@
       <% if (emailError) { %><p class="status" data-state="bad" role="alert"><%= emailError %></p><% } %>
     </div>
     <%- include('partials/name-field', { optional: true }) %>
-    <p class="help">Been here before? Leave the name empty, we know it already.</p>
+    <p class="help">Been here before? Leave the name empty, we know it already. <a href="/privacy">What we keep about you</a></p>
     <button class="button go big"><%- icon("mail") %>Email me a link</button>
   </form>
 </div>

@@ -1,4 +1,4 @@
-// "Why this site" and feedback.
+// "Why this site", privacy and feedback.
 import { Router } from 'express';
 import type { DB } from '../db.js';
 import { choice, FEEDBACK_KINDS } from '../labels.js';
@@ -10,6 +10,8 @@ export function pageRoutes(db: DB): Router {
   const messagesPerIp = rateLimiter(10, 3_600_000);
 
   router.get('/why', (_req, res) => res.render('why', { title: 'Why I made this site' }));
+
+  router.get('/privacy', (_req, res) => res.render('privacy', { title: 'Privacy' }));
 
   const page = { title: 'Feedback', sent: false, error: '', kind: 'idea', message: '', email: '' };
   router.get('/feedback', (_req, res) => res.render('feedback', page));

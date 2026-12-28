@@ -157,3 +157,10 @@ it('answers unknown addresses with a page', async (t) => {
   const site = await startSite(t);
   assert.equal((await site.visitor().get('/nothing-here')).status, 404);
 });
+
+it('tells people what is kept about them, before they sign in', async (t) => {
+  const s = await startSite(t);
+  const guest = s.visitor();
+  assert.match((await guest.get('/login')).body, /href="\/privacy"/);
+  assert.equal((await guest.get('/privacy')).status, 200);
+});
