@@ -5,8 +5,9 @@
   <% if (saved) { %><p class="alert" role="status">Your name is saved.</p><% } %>
   <form method="post" action="/account/name">
     <%- include('partials/name-field', { optional: false }) %>
-    <button class="button main">Save name</button>
+    <button class="button go big">Save name</button>
   </form>
+  <form class="gap" method="post" action="/logout"><button class="button">Sign out</button></form>
   <section class="danger">
     <h2>Delete my account</h2>
     <p>This removes your account and every game you added. It cannot be undone.</p>

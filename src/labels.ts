@@ -1,0 +1,19 @@
+// The fixed choices for a game: what the database stores and what people read.
+export const PLATFORMS = { web: 'Web', windows: 'Windows', mac: 'Mac', linux: 'Linux', android: 'Android', ios: 'iOS' } as const;
+export const PRICES = { free: 'Free', paid: 'Paid', name_your_price: 'Name your price' } as const;
+export const STATUSES = { released: 'Released', demo: 'Demo', in_development: 'In development' } as const;
+export const STORES = { itch: 'itch.io', steam: 'Steam', google_play: 'Google Play', github: 'GitHub', website: 'Own website' } as const;
+export const SORTS = { added: 'Recently added', released: 'Release date', az: 'Name, A to Z' } as const;
+export const REJECT_REASONS = ['Not suitable for this site', 'Not a picture of the game', 'Picture belongs to someone else', 'Too small or unreadable'] as const;
+export const FEEDBACK_KINDS = { idea: 'An idea', problem: 'Something is broken', other: 'Something else' } as const;
+
+export type Platform = keyof typeof PLATFORMS;
+export type Price = keyof typeof PRICES;
+export type Status = keyof typeof STATUSES;
+export type Store = keyof typeof STORES;
+export type Sort = keyof typeof SORTS;
+
+/** The value if it is one of the choices, otherwise null. */
+export function choice<T extends object>(choices: T, value: unknown): keyof T | null {
+  return typeof value === 'string' && Object.hasOwn(choices, value) ? (value as keyof T) : null;
+}

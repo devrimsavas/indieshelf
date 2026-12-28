@@ -1,0 +1,31 @@
+<%- include('partials/top') %>
+<div class="wrap page admin">
+  <h1>Admin</h1>
+  <nav class="row" aria-label="Admin"><% [['pictures', 'Pictures'], ['reports', 'Reports'], ['blocked', 'Blocked and hidden'], ['feedback', 'Feedback']].forEach(([k, l]) => { %><a class="button" href="/admin?tab=<%= k %>"<% if (k === tab) { %> aria-current="page"<% } %>><%= l %> (<%= counts[k] %>)</a><% }) %></nav>
+  <% if (notice) { %><div class="undo" role="status"><span><%= notice.text %></span><form method="post" action="<%= notice.undo %>"><input type="hidden" name="tab" value="<%= tab %>"><button class="button">Undo</button></form></div><% } %>
+  <% const act = (path, label, kind = '') => `<form method="post" action="/admin/${path}"><input type="hidden" name="tab" value="${tab}"><button class="button ${kind}">${label}</button></form>`;
+     const block = (p) => p.role === 'admin' ? '' : act(`users/${p.user_id}/block`, 'Block this creator'); %>
+  <% if (!counts[tab]) { %><p class="empty"><%= { pictures: 'No pictures waiting.', reports: 'No open reports.', blocked: 'Nobody is blocked and nothing is hidden.', feedback: 'No new feedback.' }[tab] %></p><% } %>
+
+  <% pictures.forEach((p) => { %><article class="review">
+    <a class="look" href="/pictures/<%= p.file %>.webp"><img src="/pictures/<%= p.file %>.webp" width="<%= p.width %>" height="<%= p.height %>" alt="Uploaded picture for <%= p.title %>"></a>
+    <div>
+      <h2><a href="/games/<%= encodeURIComponent(p.slug) %>"><%= p.title %></a></h2><p>by <%= p.creator %><%= p.replaces_id ? ', replaces an approved picture' : '' %></p><p><%= p.summary %></p>
+      <form method="post" action="/admin/pictures/<%= p.id %>/approve"><button class="button go big wide">&#10003;&ensp;Approve picture</button></form>
+      <form class="reject" method="post" action="/admin/pictures/<%= p.id %>/reject"><label>Reason if you reject it<select name="reason"><% reasons.forEach((r) => { %><option><%= r %></option><% }) %></select></label><button class="button">&#10005;&ensp;Reject picture</button></form>
+      <%- block(p) %>
+    </div>
+  </article><% }) %>
+
+  <% reports.forEach((r) => { %><article class="item">
+    <h2><a href="/games/<%= encodeURIComponent(r.slug) %>"><%= r.title %></a></h2><p>by <%= r.creator %>, reported <%= niceDate(r.created_at) %><%= r.contact_email ? `, answer to ${r.contact_email}` : '' %></p>
+    <p class="message"><%= r.message %></p>
+    <div class="row"><%- act(`games/${r.game_id}/hide`, 'Hide game', 'go') %><%- block(r) %><%- act(`reports/${r.id}/close`, 'Nothing wrong') %></div>
+  </article><% }) %>
+
+  <% users.forEach((u) => { %><article class="item split"><div><h2><%= u.name %></h2><p>Blocked <%= niceDate(u.blocked_at) %>. All games by this person are hidden.</p></div><%- act(`users/${u.id}/unblock`, 'Unblock') %></article><% }) %>
+  <% games.forEach((g) => { %><article class="item split"><div><h2><a href="/games/<%= encodeURIComponent(g.slug) %>"><%= g.title %></a></h2><p>Hidden game by <%= g.creator %></p></div><%- act(`games/${g.id}/show`, 'Show again') %></article><% }) %>
+
+  <% feedback.forEach((f) => { %><article class="item split"><div><h2><%= FEEDBACK_KINDS[f.kind] %></h2><p class="about"><%= f.message %></p><p><%= [f.name, f.contact_email].filter(Boolean).join(', ') || 'No name given' %>, <%= niceDate(f.created_at) %></p></div><%- act(`feedback/${f.id}/close`, 'Done') %></article><% }) %>
+</div>
+<%- include('partials/bottom') %>

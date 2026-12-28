@@ -1,0 +1,382 @@
+[
+  {
+    "title": "Tetris",
+    "genre": "puzzle",
+    "summary": "My own Tetris, written from scratch.",
+    "about": "First written in C# with Raylib, then brought to the browser.",
+    "links": [
+      "https://devrimdev.no/en/games/tetris"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "gameplay.webp",
+      "intro.webp"
+    ]
+  },
+  {
+    "title": "Sliding Puzzle",
+    "genre": "puzzle",
+    "summary": "Put the picture back together in 3 by 3, 4 by 4 or 5 by 5.",
+    "about": "First written in Python with Tkinter, then brought to the browser.",
+    "links": [
+      "https://devrimdev.no/en/games/slide-puzzle"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "slide-puzzle-play.webp",
+      "slide-puzzle-start.webp"
+    ]
+  },
+  {
+    "title": "Pişti",
+    "genre": "strategy",
+    "summary": "The classic Turkish card game.",
+    "about": "First written in Python with Tkinter, then brought to the browser.",
+    "links": [
+      "https://devrimdev.no/en/games/pisti"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "pisti-table.webp",
+      "pisti-results.webp"
+    ]
+  },
+  {
+    "title": "Mastermind",
+    "genre": "puzzle",
+    "summary": "Guess the number, or let the computer guess yours.",
+    "about": "",
+    "links": [
+      "https://devrimdev.no/en/games/mastermind"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "mastermind-play.webp",
+      "mastermind-computer.webp"
+    ]
+  },
+  {
+    "title": "Veni Vidi Memory",
+    "genre": "puzzle",
+    "summary": "A medieval memory game. Find all the pairs.",
+    "about": "",
+    "links": [
+      "https://tilegamesolo.onrender.com/",
+      "https://github.com/devrimsavas/TileGameSolo"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "venividi-play.webp",
+      "venividi-title.webp"
+    ]
+  },
+  {
+    "title": "Paratrooper (1982) in C",
+    "genre": "retro",
+    "summary": "The 1982 machine code, translated to C.",
+    "about": "Not a remake from memory: the original program was read and translated to modern code.",
+    "links": [
+      "https://github.com/devrimsavas/paratrooper-c-remake"
+    ],
+    "platforms": [],
+    "status": "released",
+    "engine": null,
+    "language": "C",
+    "releaseDate": null,
+    "pictures": [
+      "paratrooper-remake.webp",
+      "paratrooper-original.webp"
+    ]
+  },
+  {
+    "title": "Star Trek: TNG, the GW-BASIC port",
+    "genre": "retro",
+    "summary": "The original from 1993 to 1995, playable again in 16 colours.",
+    "about": "",
+    "links": [
+      "https://startrek-rose.vercel.app/",
+      "https://github.com/devrimsavas/startrek"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "startrek-port-bridge.webp",
+      "startrek-port-admiral.webp"
+    ]
+  },
+  {
+    "title": "Hammurabi",
+    "genre": "strategy",
+    "summary": "Rule a city of ancient Sumer.",
+    "about": "A remake of the game from David Ahl's BASIC Computer Games. Respect to the masters.",
+    "links": [
+      "https://hammurabi-eight.vercel.app/",
+      "https://github.com/devrimsavas/hammurabi"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "hammurabi-harvest.webp",
+      "hammurabi-decree.webp"
+    ]
+  },
+  {
+    "title": "Questfall",
+    "genre": "adventure",
+    "summary": "An endless DOS-style dungeon. Take a quest, find the goal, stay alive.",
+    "about": "",
+    "links": [
+      "https://questfall-mu.vercel.app/",
+      "https://github.com/devrimsavas/questfall"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": "Blazor",
+    "language": "C#",
+    "releaseDate": null,
+    "pictures": [
+      "questfall-title.webp",
+      "questfall-play.webp"
+    ]
+  },
+  {
+    "title": "221B Baker Street: Remastered",
+    "genre": "adventure",
+    "summary": "Solve 60 Sherlock Holmes mysteries in Victorian London.",
+    "about": "A fan remake of the 1986 Datasoft game. Play alone on itch.io, or online with others on the second link.\n\nRespect to the masters.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/221b-baker-street-remastered",
+      "https://bakerstreet221-client.vercel.app/"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "baker-street.webp"
+    ]
+  },
+  {
+    "title": "Black Monday!",
+    "genre": "strategy",
+    "summary": "Survive the Wall Street crash of October 1987. Trade stocks, options and gold.",
+    "about": "A remake of the 1987 game by Starsoft Development Laboratories, PC version by Scott Adams.\n\nRespect to the masters.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/black-monday-remake",
+      "https://blackmondayremake.vercel.app/"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "black-monday.webp",
+      "blackmonday-floor.webp",
+      "blackmonday-title.webp"
+    ]
+  },
+  {
+    "title": "Star Trek: The Romulan Encroachment",
+    "genre": "strategy",
+    "summary": "Command a starship against a Romulan invasion.",
+    "about": "A modern remake of the classic BASIC game Super Star Trek.\n\nRespect to the masters.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/star-trek-the-romulan-encroachment",
+      "https://github.com/devrimsavas/startrekremaked"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "star-trek.webp",
+      "startrek-remake-bridge.webp"
+    ]
+  },
+  {
+    "title": "Nailboard FC: Tabletop Flick Football",
+    "genre": "sports",
+    "summary": "Flick the ball, bounce it off the wooden players and score.",
+    "about": "Nail-board football from the schoolyard, now in 3D: a wooden board, nails for players and one ball.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/tabletop-flick-football"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": "Three.js",
+    "language": null,
+    "releaseDate": "2026-12-18",
+    "pictures": [
+      "flick-football.webp"
+    ]
+  },
+  {
+    "title": "Lavoisier's Law",
+    "genre": "puzzle",
+    "summary": "A cozy alchemical puzzle about bonding atoms into molecules.",
+    "about": "A remake and extension of Atomix from 1990.\n\nRespect to the masters.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/lavoisiers-law"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "lavoisiers-law.webp"
+    ]
+  },
+  {
+    "title": "Lunar Lander: Apollo Descent",
+    "genre": "simulation",
+    "summary": "Relive the last twelve minutes of Apollo 11, with real mission audio and a 1969 CRT feel.",
+    "about": "",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/lunar-lander-apollo-descent"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "lunar-lander.webp"
+    ]
+  },
+  {
+    "title": "Mission: Danger",
+    "genre": "puzzle",
+    "summary": "Crack the codes and defuse the warhead before launch. A fast codebreaker.",
+    "about": "A remake of Görev Tehlike, a Commodore 64 game by Mert Hekimci, made for the phone.\n\nRespect to the masters.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/mission-danger"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "mission-danger.webp"
+    ]
+  },
+  {
+    "title": "Blind Orbit",
+    "genre": "action",
+    "summary": "A 3D cockpit duel around a dying planet. Your sensors show the enemy, and show you to it.",
+    "about": "A 3D remake of Bill Seiler's SpaceWar from 1985. VR is supported.\n\nRespect to the masters.",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/blind-orbit",
+      "https://github.com/devrimsavas/blind-orbit"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": "2026-12-22",
+    "pictures": [
+      "blind-orbit.webp"
+    ]
+  },
+  {
+    "title": "Quadrant 64",
+    "genre": "strategy",
+    "summary": "Hunt the raiders of the Shade through 64 quadrants, from a retro starship bridge.",
+    "about": "",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/quadrant-64"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": "TypeScript",
+    "releaseDate": null,
+    "pictures": [
+      "quadrant-64.webp"
+    ]
+  },
+  {
+    "title": "Curo Probabilis",
+    "genre": "simulation",
+    "summary": "You are the beaked doctor of a medieval town. Hear the sick, read old books, brew a cure. Probably.",
+    "about": "",
+    "links": [
+      "https://devrimsavasyilmaz.itch.io/curo-probabilis",
+      "https://github.com/devrimsavas/curo-probabilis"
+    ],
+    "platforms": [
+      "web"
+    ],
+    "status": "released",
+    "engine": null,
+    "language": null,
+    "releaseDate": null,
+    "pictures": [
+      "curo-probabilis.webp"
+    ]
+  }
+]

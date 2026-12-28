@@ -3,6 +3,7 @@ import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { migrations } from './migrations.js';
+import { fold } from './text.js';
 
 export type DB = Database.Database;
 
@@ -11,6 +12,7 @@ export function openDb(dataDir: string): DB {
   const db = new Database(join(dataDir, 'indieshelf.db'));
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
+  db.function('fold', { deterministic: true }, (value) => fold(String(value ?? '')));
   try {
     migrate(db);
   } catch (e) {

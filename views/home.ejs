@@ -1,8 +1,32 @@
-<%- include('partials/top') %>
+<%- include("partials/top") %>
 <section class="banner">
   <div class="wrap">
     <h1>A place where indie games don't get lost</h1>
     <p>In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later. No comments, no ratings, no rankings.</p>
+    <a class="why" href="/why">Why I made this site</a>
+    <%- include('partials/search') %>
   </div>
 </section>
+<div class="wrap page">
+  <% if (recent.length) { %>
+  <section>
+    <div class="head"><div><h2>Picked at random</h2><p>A new set every visit. Every game has the same chance.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/">Shuffle again</a></div></div>
+    <%- include('partials/games', { games: random }) %>
+  </section>
+  <section>
+    <div class="head"><div><h2>Recently added</h2><p>The latest 50 games, newest first.</p></div><a class="button" href="/games">Browse all games</a></div>
+    <%- include('partials/games', { games: recent }) %>
+  </section>
+  <% } else { %>
+  <p class="empty">The shelf is still empty. Be the first to add a game.</p>
+  <% } %>
+  <% if (groups.length) { %>
+  <section class="ruled">
+    <div class="head"><div><h2>Groups where these games are shared</h2><p>In alphabetical order. Pick one to see its games.</p></div></div>
+    <div class="row"><% groups.forEach((g) => { %><a class="button" href="/games?group=<%= encodeURIComponent(g.slug) %>"><%= g.name %></a><% }) %></div>
+  </section>
+  <% } %>
+  <section class="call"><div><h2>This site is made for you, the developers</h2><p>Something missing or broken? Tell me, and let's make it better together.</p></div><a class="button go" href="/feedback">Send feedback</a></section>
+</div>
+<script src="/assets/view.js" defer></script>
 <%- include('partials/bottom') %>

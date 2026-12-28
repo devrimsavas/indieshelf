@@ -1,0 +1,18 @@
+<%- include('partials/top') %>
+<div class="wrap page">
+  <h1>My shelf</h1>
+  <section>
+    <div class="head"><div><h2>Games I added</h2><p>Your games are listed right away. Pictures show once they are approved.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/add">Add a game</a></div></div>
+    <% if (own.length) { %><%- include('partials/games', { games: own, own: true }) %><% } else { %><p class="empty">You have not added a game yet.</p><% } %>
+  </section>
+  <section>
+    <div class="head"><div><h2>Games I saved</h2><p>Only you can see this list.</p></div></div>
+    <% if (saved.length) { %><%- include('partials/games', { games: saved }) %><% } else { %><p class="empty">Press Save on any game to keep it here.</p><% } %>
+  </section>
+  <section>
+    <div class="head"><div><h2>Creators I saved</h2><p>Open a creator's games and press "Save this creator" to keep them here.</p></div></div>
+    <% if (creators.length) { %><div class="row"><% creators.forEach((c) => { %><a class="button" href="/games?creator=<%= encodeURIComponent(c.slug) %>"><%= c.name %> (<%= c.games %>)</a><% }) %></div><% } else { %><p class="empty">You have not saved a creator yet.</p><% } %>
+  </section>
+</div>
+<script src="/assets/view.js" defer></script>
+<%- include('partials/bottom') %>

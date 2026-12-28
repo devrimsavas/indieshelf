@@ -2,42 +2,44 @@
 import { Router, type Request, type Response } from 'express';
 import type { Config } from '../config.js';
 import type { DB } from '../db.js';
+import { findDraft, publishDraft } from '../games.js';
 import type { SendMail } from '../mailer.js';
 import { checkName, cleanName, NAME_MAX, NAME_MIN } from '../names.js';
+import type { PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
-import { clearSessionCookie, readSessionId, requireUser, setSessionCookie } from '../session.js';
+import { clearDraftCookie, clearSessionCookie, readDraftId, readSessionId, requireUser, setSessionCookie } from '../session.js';
 import { createLoginToken, deleteUser, endSession, isBlocked, isTokenValid, renameUser, signIn } from '../users.js';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MINUTE = 60_000;
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-export function accountRoutes(db: DB, config: Config, sendMail: SendMail): Router {
+export function accountRoutes(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore): Router {
   const router = Router();
   const secure = config.appUrl.startsWith('https:');
   const requestsPerIp = rateLimiter(20, 60 * MINUTE);
   const mailsPerAddress = rateLimiter(3, 15 * MINUTE);
   const checksPerIp = rateLimiter(120, MINUTE);
 
-  const showLogin = (res: Response, status = 200, form: Record<string, unknown> = {}) =>
-    res.status(status).render('login', { title: 'Sign in or join', email: '', name: '', emailError: '', nameCheck: null, error: '', min: NAME_MIN, max: NAME_MAX, ...form });
+  const showLogin = (req: Request, res: Response, status = 200, form: Record<string, unknown> = {}) =>
+    res.status(status).render('login', { title: 'Sign in or join', draft: findDraft(db, readDraftId(req)) !== null, email: '', name: '', emailError: '', nameCheck: null, error: '', min: NAME_MIN, max: NAME_MAX, ...form });
   const badLink = (res: Response) =>
     res.status(400).render('message', { title: 'This link no longer works', text: 'It was already used or is older than 15 minutes.', action: { href: '/login', label: 'Get a new link' } });
 
-  router.get('/login', (req, res) => { if (req.user) res.redirect(303, '/account'); else showLogin(res); });
+  router.get('/login', (req, res) => { if (req.user) res.redirect(303, '/account'); else showLogin(req, res); });
 
   router.post('/login', async (req: Request, res: Response) => {
     const email = text(req.body?.email).trim().toLowerCase();
     const name = cleanName(text(req.body?.name));
-    if (email.length > 254 || !EMAIL.test(email)) return showLogin(res, 400, { email, name, emailError: 'Enter a valid email address.' });
+    if (email.length > 254 || !EMAIL.test(email)) return showLogin(req, res, 400, { email, name, emailError: 'Enter a valid email address.' });
     // Checked the same way for every email, so the answer never tells who has an account.
     const nameCheck = name ? checkName(db, name) : null;
-    if (nameCheck && !nameCheck.ok) return showLogin(res, 400, { email, name, nameCheck });
+    if (nameCheck && !nameCheck.ok) return showLogin(req, res, 400, { email, name, nameCheck });
     if (!requestsPerIp(req.ip ?? '') || !mailsPerAddress(email)) {
-      return showLogin(res, 429, { email, name, error: 'Too many tries. Wait 15 minutes and check your email for the last link.' });
+      return showLogin(req, res, 429, { email, name, error: 'Too many tries. Wait 15 minutes and check your email for the last link.' });
     }
     if (!isBlocked(db, email)) {
-      const link = `${config.appUrl}/login/verify?token=${createLoginToken(db, email, name)}`;
+      const link = `${config.appUrl}/login/verify?token=${createLoginToken(db, email, name, findDraft(db, readDraftId(req)))}`;
       try {
         await sendMail({
           to: email,
@@ -46,7 +48,7 @@ export function accountRoutes(db: DB, config: Config, sendMail: SendMail): Route
         });
       } catch (e) {
         console.error('[mail]', e);
-        return showLogin(res, 502, { email, name, error: 'We could not send the email. Please try again in a moment.' });
+        return showLogin(req, res, 502, { email, name, error: 'We could not send the email. Please try again in a moment.' });
       }
     }
     return res.render('message', { title: 'Check your email', text: `We sent a link to ${email}. It works once, for 15 minutes.` });
@@ -64,6 +66,11 @@ export function accountRoutes(db: DB, config: Config, sendMail: SendMail): Route
     const result = signIn(db, text(req.body?.token), config.adminEmail);
     if (!result) return badLink(res);
     setSessionCookie(res, result.sessionId, secure);
+    if (result.draftHash) {
+      const slug = publishDraft(db, result.draftHash, result.userId);
+      clearDraftCookie(res, secure);
+      if (slug) return res.redirect(303, `/games/${encodeURIComponent(slug)}`);
+    }
     return res.redirect(303, result.isNew ? '/account' : '/');
   });
 
@@ -94,7 +101,7 @@ export function accountRoutes(db: DB, config: Config, sendMail: SendMail): Route
 
   router.post('/account/delete', requireUser, (req: Request, res: Response) => {
     if (req.body?.confirm !== 'yes') return showAccount(res, 400, { name: req.user!.name, deleteError: 'Tick the box first.' });
-    deleteUser(db, req.user!);
+    pictures.remove(deleteUser(db, req.user!));
     clearSessionCookie(res, secure);
     return res.render('message', { title: 'Your account is deleted', text: 'Everything you added is gone from the site.' });
   });

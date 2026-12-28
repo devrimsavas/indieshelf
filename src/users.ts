@@ -9,9 +9,9 @@ const LINK_MINUTES = 15;
 export const SESSION_DAYS = 30;
 const COLUMNS = 'id, email, name, slug, role';
 
-const secret = (): string => randomBytes(32).toString('base64url');
+export const secret = (): string => randomBytes(32).toString('base64url');
 // Secrets are long and random, so one fast hash is enough. (Passwords would need a slow one.)
-const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
+export const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
 const now = (): string => new Date().toISOString();
 const later = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString();
 
@@ -20,11 +20,11 @@ export function isBlocked(db: DB, email: string): boolean {
 }
 
 /** Stores a one-time token and returns it. The name is only used if the account does not exist yet. */
-export function createLoginToken(db: DB, email: string, name: string): string {
+export function createLoginToken(db: DB, email: string, name: string, draftHash: string | null = null): string {
   const token = secret();
   db.prepare('DELETE FROM login_tokens WHERE expires_at <= ?').run(now());
-  db.prepare('INSERT INTO login_tokens (token_hash, email, name, expires_at) VALUES (?, ?, ?, ?)')
-    .run(hash(token), email, cleanName(name) || null, later(LINK_MINUTES));
+  db.prepare('INSERT INTO login_tokens (token_hash, email, name, expires_at, draft_hash) VALUES (?, ?, ?, ?, ?)')
+    .run(hash(token), email, cleanName(name) || null, later(LINK_MINUTES), draftHash);
   return token;
 }
 
@@ -33,10 +33,10 @@ export function isTokenValid(db: DB, token: string): boolean {
 }
 
 /** Uses up the token and opens a session. Creates the account on the first sign-in. */
-export function signIn(db: DB, token: string, adminEmail: string): { sessionId: string; isNew: boolean } | null {
+export function signIn(db: DB, token: string, adminEmail: string): { sessionId: string; isNew: boolean; userId: number; draftHash: string | null } | null {
   return db.transaction(() => {
-    const row = db.prepare('UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email, name')
-      .get(now(), hash(token), now()) as { email: string; name: string | null } | undefined;
+    const row = db.prepare('UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email, name, draft_hash')
+      .get(now(), hash(token), now()) as { email: string; name: string | null; draft_hash: string | null } | undefined;
     if (!row || isBlocked(db, row.email)) return null;
 
     let id = db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(row.email) as number | bigint | undefined;
@@ -53,7 +53,7 @@ export function signIn(db: DB, token: string, adminEmail: string): { sessionId: 
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now());
     db.prepare('INSERT INTO sessions (id_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
       .run(hash(sessionId), id, now(), later(SESSION_DAYS * 24 * 60));
-    return { sessionId, isNew };
+    return { sessionId, isNew, userId: Number(id), draftHash: row.draft_hash };
   }).immediate();
 }
 
@@ -74,9 +74,12 @@ export function renameUser(db: DB, userId: number, input: string) {
   return check;
 }
 
-export function deleteUser(db: DB, user: User): void {
-  db.transaction(() => {
+/** Deletes the account with everything in it. Returns the picture files that are no longer needed. */
+export function deleteUser(db: DB, user: User): string[] {
+  return db.transaction(() => {
+    const files = db.prepare('SELECT s.file FROM screenshots s JOIN games g ON g.id = s.game_id WHERE g.user_id = ?').pluck().all(user.id) as string[];
     db.prepare('DELETE FROM login_tokens WHERE email = ?').run(user.email);
     db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+    return files;
   })();
 }

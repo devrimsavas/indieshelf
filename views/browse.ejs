@@ -1,0 +1,47 @@
+<%- include('partials/top') %>
+<% const options = (list, current) => list.map(([value, label]) => `<option value="${escapeXML(value)}"${value === current ? ' selected' : ''}>${escapeXML(label)}</option>`).join('');
+   function escapeXML(text) { return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); } %>
+<section class="banner small"><div class="wrap"><h1 class="hidden">All games</h1><%- include('partials/search') %></div></section>
+<form class="filters" action="/games" data-auto-submit>
+  <div class="wrap">
+    <% ['q', 'genre', 'creator', 'group'].filter((k) => filters[k]).forEach((k) => { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% }) %>
+    <div class="fields">
+      <label>Plays on<select name="platform"><option value="">Any platform</option><%- options(Object.entries(PLATFORMS), filters.platform) %></select></label>
+      <label>Price<select name="price"><option value="">Any price</option><%- options(Object.entries(PRICES), filters.price) %></select></label>
+      <label>Sort by<select name="sort"><%- options(Object.entries(SORTS), sort) %></select></label>
+    </div>
+    <details<%= moreOpen ? ' open' : '' %>>
+      <summary>More filters</summary>
+      <div class="fields">
+        <label>Published on<select name="store"><option value="">Anywhere</option><%- options(Object.entries(STORES), filters.store) %></select></label>
+        <label>Status<select name="status"><option value="">Any status</option><%- options(Object.entries(STATUSES), filters.status) %></select></label>
+        <label>Engine<select name="engine"><option value="">Any engine</option><%- options(engines.map((e) => [e, e]), filters.engine) %></select></label>
+        <label>Added since<input type="date" name="since" value="<%= filters.since %>"></label>
+      </div>
+    </details>
+    <noscript><button class="button">Use these filters</button></noscript>
+  </div>
+</form>
+<div class="wrap page">
+  <section>
+    <div class="head">
+      <div><h2><%= total === 1 ? '1 game' : `${total} games` %><%= creator ? ` by ${creator.name}` : '' %><%= group ? ` shared in ${group.name}` : '' %></h2>
+        <p><%= pages > 1 ? `Page ${page} of ${pages}` : '' %><% if (filtered) { %> <a href="/games">Clear all filters</a><% } %></p></div>
+      <div class="row">
+        <% if (creator && creator.id !== user?.id) { %><form method="post" action="/creators/<%= encodeURIComponent(creator.slug) %>/save"><button class="button<%= creator.saved ? ' on' : '' %>"><%= creator.saved ? 'Creator saved' : 'Save this creator' %></button></form><% } %>
+        <%- include('partials/view-switch') %>
+      </div>
+    </div>
+    <% if (games.length) { %><%- include('partials/games', { games }) %><% } else { %><p class="empty">Nothing matches. Try fewer filters or another word.</p><% } %>
+  </section>
+  <% if (pages > 1) { %>
+  <nav class="pages" aria-label="Pages">
+    <% let last = 0; for (let n = 1; n <= pages; n++) { if (n !== 1 && n !== pages && Math.abs(n - page) > 2) continue; %>
+      <% if (n - last > 1) { %><span>...</span><% } last = n; %>
+      <a class="button" href="<%= address({ page: n === 1 ? '' : n }) %>"<% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
+    <% } %>
+  </nav>
+  <% } %>
+</div>
+<script src="/assets/view.js" defer></script>
+<%- include('partials/bottom') %>

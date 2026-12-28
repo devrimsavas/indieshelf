@@ -70,7 +70,7 @@ it('stores no secret that could be used to sign in', async (t) => {
   await me.signIn('a@example.com');
   const stored = JSON.stringify([site.db.prepare('SELECT * FROM login_tokens').all(), site.db.prepare('SELECT * FROM sessions').all()]);
   assert.ok(!stored.includes(me.lastToken()));
-  assert.ok(!stored.includes(me.cookie.split('=')[1]!));
+  assert.ok(!stored.includes(me.cookie));
 });
 
 it('only the admin email becomes admin', async (t) => {
@@ -96,7 +96,7 @@ it('signs out', async (t) => {
   await me.signIn('a@example.com');
   const old = me.cookie;
   await me.post('/logout');
-  me.cookie = old; // the session is gone on the server, not only in the browser
+  me.jar.set('shelf_session', old); // the session is gone on the server, not only in the browser
   assert.equal((await me.get('/account')).location, '/login');
 });
 

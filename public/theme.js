@@ -5,6 +5,9 @@
   try { saved = localStorage.getItem('theme'); } catch { /* storage is off */ }
   root.dataset.theme = saved === 'dark' || saved === 'light' ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 
+  // Grid or list, also known before the first game is drawn.
+  try { root.dataset.view = localStorage.getItem('view') === 'list' ? 'list' : 'grid'; } catch { root.dataset.view = 'grid'; }
+
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.getElementById('theme');
     const label = () => { button.lastElementChild.textContent = root.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode'; };

@@ -2,6 +2,7 @@
 <div class="wrap narrow">
   <h1>Sign in or join</h1>
   <p class="lead">No password. We email you a link, you click it, you are in.</p>
+  <% if (draft) { %><p class="alert" role="status">Last step: sign in and your game is added.</p><% } %>
   <% if (error) { %><p class="alert" role="alert"><%= error %></p><% } %>
   <form method="post" action="/login">
     <div class="field">
@@ -11,7 +12,7 @@
     </div>
     <%- include('partials/name-field', { optional: true }) %>
     <p class="help">Been here before? Leave the name empty, we know it already.</p>
-    <button class="button main">Email me a link</button>
+    <button class="button go big">Email me a link</button>
   </form>
 </div>
 <script src="/assets/name-check.js" defer></script>

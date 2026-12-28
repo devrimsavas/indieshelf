@@ -1,0 +1,89 @@
+// The admin's desk: pictures to approve, reports, blocking and feedback.
+import { Router, type Request } from 'express';
+import type { DB } from '../db.js';
+import { REJECT_REASONS } from '../labels.js';
+import { requireAdmin } from '../session.js';
+
+const TABS = ['pictures', 'reports', 'blocked', 'feedback'] as const;
+type Tab = (typeof TABS)[number];
+
+// What each action says afterwards, and the action that takes it back.
+const DONE: Record<string, { text: (name: string) => string; undo: string }> = {
+  'pictures/approve': { text: (n) => `Picture for ${n} approved.`, undo: 'reopen' },
+  'pictures/reject': { text: (n) => `Picture for ${n} rejected.`, undo: 'reopen' },
+  'games/hide': { text: (n) => `${n} is hidden.`, undo: 'show' },
+  'games/show': { text: (n) => `${n} is visible again.`, undo: 'hide' },
+  'users/block': { text: (n) => `${n} is blocked and all their games are hidden.`, undo: 'unblock' },
+  'users/unblock': { text: (n) => `${n} is no longer blocked.`, undo: 'block' },
+  'reports/close': { text: (n) => `Report about ${n} closed.`, undo: 'reopen' },
+  'feedback/close': { text: () => 'Feedback marked as done.', undo: 'reopen' },
+};
+const NAMES: Record<string, string> = {
+  pictures: 'SELECT g.title FROM screenshots s JOIN games g ON g.id = s.game_id WHERE s.id = ?',
+  games: 'SELECT title FROM games WHERE id = ?',
+  users: 'SELECT name FROM users WHERE id = ?',
+  reports: 'SELECT g.title FROM reports r JOIN games g ON g.id = r.game_id WHERE r.id = ?',
+  feedback: "SELECT 'feedback' FROM feedback WHERE id = ?",
+};
+
+const PENDING = "FROM screenshots s JOIN public_games g ON g.id = s.game_id JOIN users u ON u.id = g.user_id WHERE s.status = 'pending'";
+const REPORTS = 'FROM reports r JOIN public_games g ON g.id = r.game_id JOIN users u ON u.id = g.user_id WHERE r.closed_at IS NULL';
+
+export function adminTodo(db: DB): Record<Tab, number> {
+  const count = (sql: string): number => db.prepare(`SELECT count(*) ${sql}`).pluck().get() as number;
+  return {
+    pictures: count(PENDING),
+    reports: count(REPORTS),
+    blocked: count('FROM users WHERE blocked_at IS NOT NULL') + count('FROM games WHERE hidden_at IS NOT NULL'),
+    feedback: count('FROM feedback WHERE closed_at IS NULL'),
+  };
+}
+
+export function adminRoutes(db: DB): Router {
+  const router = Router();
+  router.use(requireAdmin);
+
+  router.get('/', (req, res) => {
+    const tab = TABS.find((t) => t === req.query.tab) ?? 'pictures';
+    const all = (on: Tab, sql: string): unknown[] => (tab === on ? db.prepare(sql).all() : []);
+    const [kind = '', id = ''] = String(req.query.of ?? '').split('.');
+    const done = Object.hasOwn(DONE, `${kind}/${String(req.query.did)}`) ? DONE[`${kind}/${String(req.query.did)}`] : undefined;
+    const name = done && (db.prepare(NAMES[kind]!).pluck().get(Number(id)) as string | undefined);
+    res.render('admin', {
+      title: 'Admin', tab, counts: adminTodo(db), reasons: REJECT_REASONS,
+      notice: done && name ? { text: done.text(name), undo: `/admin/${kind}/${Number(id)}/${done.undo}` } : null,
+      pictures: all('pictures', `SELECT s.id, s.file, s.width, s.height, s.replaces_id, g.title, g.slug, g.summary, u.id AS user_id, u.name AS creator, u.role ${PENDING} ORDER BY s.created_at, s.id LIMIT 20`),
+      reports: all('reports', `SELECT r.id, r.message, r.contact_email, r.created_at, g.id AS game_id, g.title, g.slug, u.id AS user_id, u.name AS creator, u.role ${REPORTS} ORDER BY r.created_at LIMIT 50`),
+      users: all('blocked', 'SELECT id, name, blocked_at FROM users WHERE blocked_at IS NOT NULL ORDER BY blocked_at DESC'),
+      games: all('blocked', 'SELECT g.id, g.title, g.slug, g.hidden_at, u.name AS creator FROM games g JOIN users u ON u.id = g.user_id WHERE g.hidden_at IS NOT NULL ORDER BY g.hidden_at DESC'),
+      feedback: all('feedback', 'SELECT f.*, u.name FROM feedback f LEFT JOIN users u ON u.id = f.user_id WHERE f.closed_at IS NULL ORDER BY f.created_at DESC LIMIT 100'),
+    });
+  });
+
+  const now = (): string => new Date().toISOString();
+  const run = (sql: string, ...values: unknown[]): boolean => db.prepare(sql).run(...values).changes > 0;
+  const actions: Record<string, { tab: Tab; run: (id: number, req: Request) => boolean }> = {
+    'pictures/approve': { tab: 'pictures', run: (id) => run("UPDATE screenshots SET status = 'approved', reject_reason = NULL, reviewed_at = ? WHERE id = ?", now(), id) },
+    'pictures/reject': { tab: 'pictures', run: (id, req) => run("UPDATE screenshots SET status = 'rejected', reject_reason = ?, reviewed_at = ? WHERE id = ?", REJECT_REASONS.find((r) => r === req.body?.reason) ?? REJECT_REASONS[0], now(), id) },
+    'pictures/reopen': { tab: 'pictures', run: (id) => run("UPDATE screenshots SET status = 'pending', reject_reason = NULL, reviewed_at = NULL WHERE id = ?", id) },
+    'games/hide': { tab: 'reports', run: (id) => run('UPDATE games SET hidden_at = ? WHERE id = ?', now(), id) },
+    'games/show': { tab: 'blocked', run: (id) => run('UPDATE games SET hidden_at = NULL WHERE id = ?', id) },
+    'users/block': { tab: 'blocked', run: (id) => run("UPDATE users SET blocked_at = ? WHERE id = ? AND role <> 'admin'", now(), id) },
+    'users/unblock': { tab: 'blocked', run: (id) => run('UPDATE users SET blocked_at = NULL WHERE id = ?', id) },
+    'reports/close': { tab: 'reports', run: (id) => run('UPDATE reports SET closed_at = ? WHERE id = ?', now(), id) },
+    'reports/reopen': { tab: 'reports', run: (id) => run('UPDATE reports SET closed_at = NULL WHERE id = ?', id) },
+    'feedback/close': { tab: 'feedback', run: (id) => run('UPDATE feedback SET closed_at = ? WHERE id = ?', now(), id) },
+    'feedback/reopen': { tab: 'feedback', run: (id) => run('UPDATE feedback SET closed_at = NULL WHERE id = ?', id) },
+  };
+  router.post('/:kind/:id/:action', (req, res, next) => {
+    const { kind, id, action } = req.params;
+    const key = `${kind}/${action}`;
+    const found = Object.hasOwn(actions, key) ? actions[key] : undefined;
+    if (!found || !found.run(Number(id), req)) return next();
+    // Stay on the tab the button was on.
+    const from = TABS.find((t) => t === req.body?.tab) ?? found.tab;
+    return res.redirect(303, `/admin?tab=${from}&did=${action}&of=${kind}.${Number(id)}`);
+  });
+
+  return router;
+}

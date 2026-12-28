@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title === 'Indie Shelf' ? title : title + ' - Indie Shelf' %></title>
+  <% if (locals.description) { %>
+  <meta name="description" content="<%= description %>">
+  <link rel="canonical" href="<%= pageUrl %>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Indie Shelf">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= description %>">
+  <meta property="og:url" content="<%= pageUrl %>">
+  <% if (shareImage) { %><meta property="og:image" content="<%= shareImage %>"><meta name="twitter:card" content="summary_large_image"><% } %>
+  <% } %>
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/style.css">
 </head>
@@ -12,17 +22,22 @@
   <div class="wrap">
     <a class="brand" href="/">Indie Shelf</a>
     <nav aria-label="Main">
+      <a class="nav" href="/games">All games</a>
+      <a class="nav" href="/shelf">My shelf<%= user ? ` (${savedCount})` : '' %></a>
+      <a class="nav" href="/why">Why this site</a>
+      <a class="nav" href="/feedback">Feedback</a>
       <button class="nav" id="theme" type="button" hidden>
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 1.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg>
         <span></span>
       </button>
       <% if (user) { %>
-        <a class="nav" href="/account"><%= user.name %></a>
-        <form method="post" action="/logout"><button class="nav">Sign out</button></form>
+        <% if (user.role === 'admin') { %><a class="nav" href="/admin">Admin (<%= todo %>)</a><% } %>
+        <a class="nav me" href="/account"><%= user.name %></a>
       <% } else { %>
         <a class="nav" href="/login">Sign in</a>
       <% } %>
     </nav>
+    <a class="button go" href="/add">Add your game</a>
   </div>
 </header>
 <main>

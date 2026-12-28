@@ -3,17 +3,24 @@ import { fileURLToPath } from 'node:url';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
 import type { SendMail } from './mailer.js';
+import { FEEDBACK_KINDS, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from './labels.js';
+import type { PictureStore } from './pictures.js';
 import { accountRoutes } from './routes/account.js';
+import { adminRoutes, adminTodo } from './routes/admin.js';
+import { gameRoutes } from './routes/games.js';
+import { pageRoutes } from './routes/pages.js';
 import { loadUser, sameOrigin } from './session.js';
+import { niceDate } from './text.js';
 
 const path = (relative: string): string => fileURLToPath(new URL(`../${relative}`, import.meta.url));
 
-export function createServer(db: DB, config: Config, sendMail: SendMail): Express {
+export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
   app.set('views', path('views'));
   app.set('view engine', 'ejs');
+  Object.assign(app.locals, { niceDate, PLATFORMS, PRICES, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
 
   // Used by Docker and uptime checks: answers only if the database does too.
   app.get('/health', (_req, res) => {
@@ -35,11 +42,21 @@ export function createServer(db: DB, config: Config, sendMail: SendMail): Expres
 
   app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(loadUser(db));
+  app.use((req, res, next) => {
+    res.locals.savedCount = req.user ? db.prepare('SELECT count(*) FROM saved_games sg JOIN public_games g ON g.id = sg.game_id WHERE sg.user_id = ?').pluck().get(req.user.id) : 0;
+    if (req.user?.role === 'admin') {
+      const todo = adminTodo(db);
+      res.locals.todo = todo.pictures + todo.reports + todo.feedback;
+    }
+    next();
+  });
   app.use(sameOrigin);
   app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 
-  app.get('/', (_req, res) => res.render('home', { title: 'Indie Shelf' }));
-  app.use(accountRoutes(db, config, sendMail));
+  app.use(gameRoutes(db, config, pictures));
+  app.use(accountRoutes(db, config, sendMail, pictures));
+  app.use(pageRoutes(db));
+  app.use('/admin', adminRoutes(db));
 
   app.use((_req, res) => { res.status(404).render('message', { title: 'Page not found', text: 'There is nothing at this address.', action: { href: '/', label: 'Go to the front page' } }); });
   app.use((error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {

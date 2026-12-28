@@ -1,6 +1,7 @@
 // Rules for the public name of a user: a real name or a nickname.
 import { randomInt } from 'node:crypto';
 import type { DB } from './db.js';
+import { fold } from './text.js';
 
 export const NAME_MIN = 6;
 export const NAME_MAX = 24;
@@ -13,7 +14,7 @@ export const cleanName = (name: string): string => name.normalize('NFC').trim().
 
 /** Names that look the same get the same key: "Devrim X", "devrim_x" and "DEVRİM-X" clash. Also used in the address. */
 export function nameKey(name: string): string {
-  return cleanName(name).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i').replace(/[ .-]/g, '_');
+  return fold(cleanName(name)).replace(/[ .-]/g, '_');
 }
 
 function isFree(db: DB, name: string, exceptUserId?: number): boolean {

@@ -19,6 +19,8 @@ npm run dev
 
 Then open http://localhost:3100. To sign in, enter any email address: without a mail key the link is printed in the terminal.
 
+To fill the shelf with example games, run `npm run seed -- you@example.com`. They are added to the account with that email address. Set `ADMIN_EMAIL` to the same address to try the admin page.
+
 Settings are optional: copy `sample_env.txt` to `.env` to change them. The database is created in `data/` on the first start.
 
 ## Check the code

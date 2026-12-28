@@ -169,4 +169,25 @@ export const migrations: string[] = [
     SELECT s.* FROM screenshots s JOIN public_games g ON g.id = s.game_id
     WHERE s.status = 'approved';
   `,
+  `
+  -- A game filled in before signing in. It is published when the emailed link is used,
+  -- also when the link is opened on another device.
+  CREATE TABLE drafts (
+    id_hash    TEXT PRIMARY KEY,
+    form       TEXT NOT NULL,                 -- JSON GameInput
+    pictures   TEXT NOT NULL,                 -- JSON Picture[]
+    expires_at TEXT NOT NULL
+  );
+  ALTER TABLE login_tokens ADD COLUMN draft_hash TEXT REFERENCES drafts (id_hash) ON DELETE SET NULL;
+
+  -- A picture is no longer shown once its replacement is approved.
+  CREATE INDEX screenshots_replaces ON screenshots (replaces_id);
+  CREATE VIEW current_screenshots AS
+    SELECT s.* FROM screenshots s
+    WHERE NOT EXISTS (SELECT 1 FROM screenshots n WHERE n.replaces_id = s.id AND n.status = 'approved');
+  DROP VIEW public_screenshots;
+  CREATE VIEW public_screenshots AS
+    SELECT s.* FROM current_screenshots s JOIN public_games g ON g.id = s.game_id
+    WHERE s.status = 'approved';
+  `,
 ];

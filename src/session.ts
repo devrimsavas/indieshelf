@@ -10,14 +10,17 @@ declare global {
 }
 
 const COOKIE = 'shelf_session';
+const DRAFT_COOKIE = 'shelf_draft';
 
-export function readSessionId(req: Request): string {
+function readCookie(req: Request, wanted: string): string {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const [name, value] = part.trim().split('=');
-    if (name === COOKIE) return value ?? '';
+    if (name === wanted) return value ?? '';
   }
   return '';
 }
+export const readSessionId = (req: Request): string => readCookie(req, COOKIE);
+export const readDraftId = (req: Request): string => readCookie(req, DRAFT_COOKIE);
 
 const cookieOptions = (secure: boolean) => ({ httpOnly: true, sameSite: 'lax' as const, secure, path: '/' });
 
@@ -26,6 +29,13 @@ export function setSessionCookie(res: Response, sessionId: string, secure: boole
 }
 export function clearSessionCookie(res: Response, secure: boolean): void {
   res.clearCookie(COOKIE, cookieOptions(secure));
+}
+
+export function setDraftCookie(res: Response, draftId: string, secure: boolean): void {
+  res.cookie(DRAFT_COOKIE, draftId, { ...cookieOptions(secure), maxAge: 86_400_000 });
+}
+export function clearDraftCookie(res: Response, secure: boolean): void {
+  res.clearCookie(DRAFT_COOKIE, cookieOptions(secure));
 }
 
 /** Puts the signed-in user on the request and makes it available to every page. */
@@ -41,6 +51,18 @@ export function loadUser(db: DB) {
 export function requireUser(req: Request, res: Response, next: NextFunction): void {
   if (req.user) next();
   else res.redirect(303, '/login');
+}
+
+/** The admin pages do not exist for anyone else. */
+export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
+  if (req.user?.role === 'admin') next();
+  else next('router');
+}
+
+/** The page a form was sent from, if it was one of ours. */
+export function backTo(req: Request, fallback = '/'): string {
+  const from = URL.parse(req.get('referer') ?? '');
+  return from && from.host === req.headers.host ? from.pathname + from.search : fallback;
 }
 
 /** Refuses forms that another website sends in the visitor's name. */

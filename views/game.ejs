@@ -1,0 +1,39 @@
+<%- include('partials/top') %>
+<div class="wrap page">
+  <% if (!g.isPublic) { %><p class="alert">This game is hidden. Only you and the admin can see this page.</p><% } %>
+  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit">Change it</a></p><% } %>
+  <div class="game">
+    <div>
+      <div class="gallery" data-gallery>
+        <% if (pictures.length) { %>
+          <img class="big" src="/pictures/<%= pictures[0].file %>.webp" width="<%= pictures[0].width %>" height="<%= pictures[0].height %>" alt="Screenshot of <%= g.title %>">
+          <% if (pictures.length > 1) { %><div class="thumbs"><% pictures.forEach((p, i) => { %><a href="/pictures/<%= p.file %>.webp"<% if (!i) { %> aria-current="true"<% } %> data-width="<%= p.width %>" data-height="<%= p.height %>"><img src="/pictures/<%= p.file %>-small.webp" alt="Screenshot <%= i + 1 %>"></a><% }) %></div><% } %>
+        <% } else { %><div class="cover"><span class="no-picture"><%= waiting ? 'Picture waiting for review' : 'No picture yet' %></span></div><% } %>
+      </div>
+      <% if (g.about) { %><h2>About the game</h2><p class="about"><%= g.about %></p><% } %>
+    </div>
+    <aside>
+      <div><h1><%= g.title %></h1><a class="by" href="/games?creator=<%= encodeURIComponent(g.creator_slug) %>"><%= g.creator %></a></div>
+      <p class="lead"><%= g.summary %></p>
+      <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
+      <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
+      <dl>
+        <% [['Genre', g.genre], ['Plays on', g.platforms.map((p) => PLATFORMS[p]).join(', ')], ['Price', PRICES[g.price_type]], ['Status', STATUSES[g.dev_status]], ['Released', g.release_date && niceDate(g.release_date)], ['Engine', g.engine], ['Language', g.language], ['Added', niceDate(g.created_at)]].filter(([, v]) => v).forEach(([k, v]) => { %><dt><%= k %></dt><dd><%= v %></dd><% }) %>
+      </dl>
+      <% if (g.groups.length) { %><div class="shared"><h2>Shared in</h2><ul><% g.groups.forEach((s) => { %><li><a href="/games?group=<%= encodeURIComponent(s.slug) %>"><%= s.name %></a><% if (s.url) { %> <a class="visit" href="<%= s.url %>" rel="ugc noopener">Visit<span class="hidden"> <%= s.name %></span></a><% } %></li><% }) %></ul></div><% } %>
+      <% if (reportSent) { %><p class="empty" role="status">Report sent. The admin will look at it.</p>
+      <% } else { %>
+      <details class="report"<%= reportError ? ' open' : '' %>><summary>Report this listing</summary>
+        <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/report">
+          <label>What is wrong with this listing?<textarea name="message" rows="3" maxlength="2000" required placeholder="For example: this is my game and someone else added it"><%= report %></textarea></label>
+          <label>Email, if you want an answer (optional)<input name="email" type="email" autocomplete="email"></label>
+          <%- include('partials/trap') %><%- include('partials/error', { text: reportError }) %>
+          <button class="button">Send to admin</button>
+        </form>
+      </details>
+      <% } %>
+    </aside>
+  </div>
+</div>
+<script src="/assets/gallery.js" defer></script>
+<%- include('partials/bottom') %>
