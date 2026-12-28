@@ -7,6 +7,8 @@ export interface Config {
   appUrl: string;
   /** The account that signs in with this email is the admin. */
   adminEmail: string;
+  /** Lets the admin sign in at /admin without an email. Empty = only the emailed link works. */
+  adminPassword: string;
   /** Number of proxies in front of the app, so req.ip is the visitor and not the proxy. */
   trustProxy: number;
   resendApiKey: string;
@@ -25,11 +27,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: resolve(env.DATA_DIR || './data'),
     appUrl: new URL(env.APP_URL || `http://localhost:${port}`).href.replace(/\/+$/, ''),
     adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
+    adminPassword: env.ADMIN_PASSWORD || '',
     trustProxy,
     resendApiKey: env.RESEND_API_KEY || '',
     mailFrom: env.MAIL_FROM || 'Indie Shelf <onboarding@resend.dev>',
   };
   // Without a key the sign-in links are printed to the log. That must never happen on the live site.
   if (env.NODE_ENV === 'production' && !config.resendApiKey) throw new Error('RESEND_API_KEY is required in production');
+  if (config.adminPassword && config.adminPassword.length < 12) throw new Error('ADMIN_PASSWORD is too short: use at least 12 characters');
   return config;
 }

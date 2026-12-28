@@ -1,5 +1,5 @@
 // Accounts, sign-in links and sessions.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { DB } from './db.js';
 import { autoName, checkName, cleanName, nameKey } from './names.js';
 
@@ -56,11 +56,31 @@ export function signIn(db: DB, token: string, adminEmail: string): { sessionId: 
     }
     db.prepare('UPDATE users SET last_login = ?, role = ? WHERE id = ?').run(now(), row.email === adminEmail ? 'admin' : 'user', id);
 
-    const sessionId = secret();
-    db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now());
-    db.prepare('INSERT INTO sessions (id_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-      .run(hash(sessionId), id, now(), later(SESSION_DAYS * 24 * 60));
-    return { sessionId, isNew, userId: Number(id), draftHash: row.draft_hash };
+    return { sessionId: openSession(db, Number(id)), isNew, userId: Number(id), draftHash: row.draft_hash };
+  }).immediate();
+}
+
+function openSession(db: DB, userId: number): string {
+  const sessionId = secret();
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now());
+  db.prepare('INSERT INTO sessions (id_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .run(hash(sessionId), userId, now(), later(SESSION_DAYS * 24 * 60));
+  return sessionId;
+}
+
+/** Signs the admin in with a password, so the site can still be managed when no email gets through. */
+export function signInAdmin(db: DB, email: string, password: string, admin: { email: string; password: string }): string | null {
+  const same = (a: string, b: string): boolean => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
+  const right = [same(email, admin.email), same(password, admin.password)];
+  if (!admin.email || !admin.password || right.includes(false)) return null;
+  return db.transaction(() => {
+    let id = db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(admin.email) as number | bigint | undefined;
+    if (id === undefined) {
+      const name = autoName(db);
+      id = db.prepare('INSERT INTO users (email, name, name_key, slug, created_at) VALUES (?, ?, ?, ?, ?)').run(admin.email, name, nameKey(name), nameKey(name), now()).lastInsertRowid;
+    }
+    db.prepare("UPDATE users SET last_login = ?, role = 'admin' WHERE id = ?").run(now(), id);
+    return openSession(db, Number(id));
   }).immediate();
 }
 

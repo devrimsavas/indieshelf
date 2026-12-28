@@ -179,7 +179,32 @@ it('shows the admin who joined, who asked for a link and whose email failed', as
   assert.match(page, /mudlark[\s\S]*mailto:a@example\.com/);
   assert.match(page, /<td>late@example\.com<\/td><td>Never got in<\/td><td>[^<]+<\/td><td>2<\/td><td>Yes/);
   assert.match(page, /<td>lost@example\.com<\/td><td>Never got in<\/td><td>[^<]+<\/td><td>1<\/td><td>No, it failed/);
-  assert.equal((await member.get('/admin?tab=members')).status, 404);
+  assert.equal((await member.get('/admin?tab=members')).status, 401);
   await member.post('/account/delete', { confirm: 'yes' });
   assert.ok(!(await admin.get('/admin?tab=members')).body.includes('a@example.com'));
+});
+
+it('lets the admin in at /admin with a password, without any email', async (t) => {
+  const s = await startSite(t, { ADMIN_PASSWORD: 'a long password' });
+  const [v, member] = [s.visitor(), s.visitor()];
+  const right = { email: 'Boss@example.com', password: 'a long password' };
+  assert.match((await v.get('/admin')).body, /type="password"/);
+  assert.equal((await v.post('/admin/login', { ...right, password: 'wrong' })).status, 401);
+  assert.equal((await v.post('/admin/login', { ...right, email: 'a@example.com' })).status, 401);
+  s.mailFails = true;
+  assert.equal((await v.post('/admin/login', right)).location, '/admin');
+  assert.match((await v.get('/admin')).body, /Pictures \(0\)/);
+  s.mailFails = false;
+  await member.signIn('a@example.com', 'mudlark'); // signed in as somebody else first
+  assert.equal((await member.post('/admin/login', right)).location, '/admin');
+  assert.equal((await member.get('/admin')).status, 200);
+  for (let n = 0; n < 10; n++) await v.post('/admin/login', { ...right, password: 'wrong' });
+  assert.equal((await v.post('/admin/login', right)).status, 429);
+});
+
+it('has no admin password unless one is set, and refuses a short one', async (t) => {
+  const s = await startSite(t);
+  assert.match((await s.visitor().get('/admin')).body, /No admin password is set/);
+  assert.equal((await s.visitor().post('/admin/login', { email: 'boss@example.com', password: '' })).status, 401);
+  assert.throws(() => loadConfig({ ADMIN_PASSWORD: 'short' }), /ADMIN_PASSWORD/);
 });

@@ -167,7 +167,7 @@ it('admin can hide, block and undo; nobody else sees the admin page', async (t) 
   const s = await siteWith(t);
   const page = await s.add();
   for (const who of [s.guest, s.owner]) {
-    assert.equal((await who.get('/admin')).status, 404);
+    assert.equal((await who.get('/admin')).status, 401);
     assert.equal((await who.post('/admin/games/1/hide')).status, 404);
   }
   assert.equal((await s.guest.post(`${page}/report`, { message: 'Wrong link' })).status, 200);

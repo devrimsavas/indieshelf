@@ -53,12 +53,6 @@ export function requireUser(req: Request, res: Response, next: NextFunction): vo
   else res.redirect(303, '/login');
 }
 
-/** The admin pages do not exist for anyone else. */
-export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
-  if (req.user?.role === 'admin') next();
-  else next('router');
-}
-
 /** The page a form was sent from, if it was one of ours. */
 export function backTo(req: Request, fallback = '/'): string {
   const from = URL.parse(req.get('referer') ?? '');

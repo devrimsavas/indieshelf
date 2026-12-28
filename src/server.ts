@@ -60,7 +60,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(accountRoutes(db, config, sendMail, pictures));
   app.use(groupRoutes(db, config, pictures));
   app.use(pageRoutes(db));
-  app.use('/admin', adminRoutes(db));
+  app.use('/admin', adminRoutes(db, config));
 
   app.use((_req, res) => { res.status(404).render('message', { title: 'Page not found', text: 'There is nothing at this address.', action: { href: '/', label: 'Go to the front page' } }); });
   app.use((error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {

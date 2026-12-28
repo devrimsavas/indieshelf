@@ -1,9 +1,12 @@
 // The admin's desk: pictures to approve, reports, blocking and feedback.
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
+import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { approveRequest, GROUP_REASONS, reopenRequest } from '../groups.js';
 import { REJECT_REASONS } from '../labels.js';
-import { requireAdmin } from '../session.js';
+import { rateLimiter } from '../rateLimit.js';
+import { readSessionId, setSessionCookie } from '../session.js';
+import { endSession, signInAdmin } from '../users.js';
 
 const TABS = ['pictures', 'reports', 'groups', 'members', 'blocked', 'feedback'] as const;
 type Tab = (typeof TABS)[number];
@@ -50,9 +53,26 @@ export function adminTodo(db: DB): Record<Tab, number> {
   };
 }
 
-export function adminRoutes(db: DB): Router {
+export function adminRoutes(db: DB, config: Config): Router {
   const router = Router();
-  router.use(requireAdmin);
+  const triesPerIp = rateLimiter(10, 15 * 60_000);
+
+  // ---- the door: everyone else gets the sign-in form, whatever admin address they ask for
+  const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+  const showDoor = (res: Response, status: number, email = '', error = '') => res.status(status).render('admin-login', { title: 'Admin', email, error, ready: Boolean(config.adminEmail && config.adminPassword) });
+  router.post('/login', (req, res) => {
+    const email = text(req.body?.email).trim().toLowerCase();
+    if (!triesPerIp(req.ip ?? '')) return showDoor(res, 429, email, 'Too many tries. Wait 15 minutes.');
+    const sessionId = signInAdmin(db, email, text(req.body?.password), { email: config.adminEmail, password: config.adminPassword });
+    if (!sessionId) return showDoor(res, 401, email, 'Wrong email or password.');
+    endSession(db, readSessionId(req)); // they may have been here as somebody else
+    setSessionCookie(res, sessionId, config.appUrl.startsWith('https:'));
+    return res.redirect(303, '/admin');
+  });
+  router.use((req, res, next) => {
+    if (req.user?.role === 'admin') return next();
+    return req.method === 'GET' ? showDoor(res, 401) : next('router');
+  });
 
   router.get('/', (req, res) => {
     const tab = TABS.find((t) => t === req.query.tab) ?? 'pictures';

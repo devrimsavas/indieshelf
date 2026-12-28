@@ -8,7 +8,7 @@ services:
     ports:
       - "127.0.0.1:3100:3100"   # only this machine: the Cloudflare tunnel forwards the domain here
     env_file:
-      - .env                    # ADMIN_EMAIL, RESEND_API_KEY, MAIL_FROM
+      - .env                    # ADMIN_EMAIL, ADMIN_PASSWORD, RESEND_API_KEY, MAIL_FROM
     environment:                # these win over .env, so a .env from a development machine does no harm
       NODE_ENV: production
       DATA_DIR: /data

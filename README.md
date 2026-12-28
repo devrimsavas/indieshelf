@@ -43,10 +43,11 @@ nano .env
 docker compose up -d --build
 ```
 
-`.env` needs three lines:
+`.env` needs these lines. The admin signs in at `/admin` with this email and password:
 
 ```
 ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=at_least_12_characters
 RESEND_API_KEY=re_your_api_key
 MAIL_FROM=Indie Shelf <noreply@example.com>
 ```

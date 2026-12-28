@@ -1,0 +1,16 @@
+<%- include('partials/top') %>
+<div class="wrap narrow">
+  <h1>Admin</h1>
+  <p class="lead">Sign in to look after the site.</p>
+  <% if (ready) { %>
+  <form class="sheet" method="post" action="/admin/login">
+    <% if (error) { %><p class="status" data-state="bad" role="alert"><%= error %></p><% } %>
+    <div class="field"><label>Email<input name="email" type="email" required autocomplete="username" value="<%= email %>"></label></div>
+    <div class="field"><label>Password<input name="password" type="password" required autocomplete="current-password"></label></div>
+    <button class="button go big">Sign in</button>
+  </form>
+  <% } else { %>
+  <p class="alert" role="alert">No admin password is set on this server. Add ADMIN_EMAIL and ADMIN_PASSWORD to its .env file and restart the site.</p>
+  <% } %>
+</div>
+<%- include('partials/bottom') %>
