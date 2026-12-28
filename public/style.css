@@ -2,13 +2,25 @@
 @font-face { font-family: Geist; src: url(/assets/fonts/geist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
 
 :root { --blue: #1a2be0; --yellow: #eab308; --dark: #0c0f24; --focus: #ff7a00; }
-:root, [data-theme=light] { color-scheme: light; --bg: #f3efe9; --shine: #fff; --panel: #e7dfcf; --field: #fffdf9; --rim: #cbbfa5; --key: #fffdf9; --edge: #b3a78f; --ink: #1a1e3c; --muted: #50526a; --soft: #e2dac8; --link: #1a2bc0; --foot: #1a1e3c; --sheet: #fbf8f2; --line: #8a8168; --line-soft: #d5cab3; --card: #fcfaf5; --on: #1a1e3c; --on-ink: #fff; --by: #5d6280; --lift: 0 1px 2px #4a3b1a1f, 0 6px 16px #4a3b1a21; --drop: 0 1px 2px #4a3b1a26, 0 14px 34px #4a3b1a2e; }
-[data-theme=dark] { color-scheme: dark; --bg: #0d0f1f; --ink: #f4f5ff; --muted: #b9bfdf; --soft: #262b4d; --link: #a9b4ff; --foot: #1a1e3c; --panel: #1a1e3c; --field: #0d0f1f; --rim: #343a5e; --key: #20253f; --edge: #070814; --shine: #2c3256; --sheet: #1a1e3c; --line: #5f6899; --line-soft: #2b3054; --card: #191c37; --on: #454d80; --on-ink: #fff; --by: #99a1c9; --lift: 0 1px 2px #0007, 0 8px 20px #0007; --drop: 0 1px 2px #0008, 0 16px 38px #000a; }
+:root, [data-theme=light] { color-scheme: light; --bg: #f3efe9; --shine: #fff; --panel: #e7dfcf; --field: #fffdf9; --rim: #cbbfa5; --key: #fffdf9; --edge: #b3a78f; --ink: #1a1e3c; --muted: #50526a; --soft: #e2dac8; --link: #1a2bc0; --foot: #1a1e3c; --sheet: #fbf8f2; --sketch: #6b4f2e59; --line: #8a8168; --line-soft: #d5cab3; --card: #fcfaf5; --on: #1a1e3c; --on-ink: #fff; --by: #5d6280; --lift: 0 1px 2px #4a3b1a1f, 0 6px 16px #4a3b1a21; --drop: 0 1px 2px #4a3b1a26, 0 14px 34px #4a3b1a2e; }
+[data-theme=dark] { color-scheme: dark; --bg: #0d0f1f; --ink: #f4f5ff; --muted: #b9bfdf; --soft: #262b4d; --link: #a9b4ff; --foot: #1a1e3c; --panel: #1a1e3c; --field: #0d0f1f; --rim: #343a5e; --key: #20253f; --edge: #070814; --shine: #2c3256; --sheet: #1a1e3c; --sketch: #9aa6dc45; --line: #5f6899; --line-soft: #2b3054; --card: #191c37; --on: #454d80; --on-ink: #fff; --by: #99a1c9; --lift: 0 1px 2px #0007, 0 8px 20px #0007; --drop: 0 1px 2px #0008, 0 16px 38px #000a; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 16px/1.5 Geist, system-ui, sans-serif; }
 main { flex: 1 0 auto; }
+/* Pencil sketches beside the page, only where a screen has room to spare. The picture is just the
+   lines, so the theme decides their colour. The right side starts halfway: the two never match. */
+@media (min-width: 1660px) {
+  main { position: relative; isolation: isolate; }
+  main::before, main::after { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc((100% - 1240px) / 2); background: var(--sketch);
+    --tile: max(100%, 380px); --lines: url(/assets/sketches.webp);
+    -webkit-mask: var(--lines) right 0 top 0 / var(--tile) auto repeat-y, linear-gradient(to left, #0000 0, #000 90px); -webkit-mask-composite: source-in;
+    mask: var(--lines) right 0 top 0 / var(--tile) auto repeat-y, linear-gradient(to left, #0000 0, #000 90px); mask-composite: intersect; }
+  main::after { inset: 0 0 0 auto; --lines: url(/assets/sketches-right.webp);
+    -webkit-mask: var(--lines) left 0 top 0 / var(--tile) auto repeat-y, linear-gradient(to right, #0000 0, #000 90px); -webkit-mask-composite: source-in;
+    mask: var(--lines) left 0 top 0 / var(--tile) auto repeat-y, linear-gradient(to right, #0000 0, #000 90px); mask-composite: intersect; }
+}
 h1, h2, h3, .brand { line-height: 1.15; letter-spacing: -.02em; margin: 0; }
 h1 { font-size: clamp(32px, 5vw, 42px); font-weight: 700; }
 h2 { font-size: 26px; font-weight: 600; }
