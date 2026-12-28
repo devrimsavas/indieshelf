@@ -12,8 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource-variable/geist": "^6.0.1",
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",

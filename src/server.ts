@@ -41,8 +41,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
     next();
   });
   app.use('/assets', express.static(path('public')));
-  app.use('/assets/fonts/outfit', express.static(path('node_modules/@fontsource-variable/outfit/files'), { maxAge: '30d' }));
-  app.use('/assets/fonts/inter', express.static(path('node_modules/@fontsource-variable/inter/files'), { maxAge: '30d' }));
+  app.use('/assets/fonts', express.static(path('node_modules/@fontsource-variable/geist/files'), { maxAge: '30d' }));
 
   app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(loadUser(db));

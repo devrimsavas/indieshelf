@@ -15,12 +15,13 @@
   <% if (shareImage) { %><meta property="og:image" content="<%= shareImage %>"><meta name="twitter:card" content="summary_large_image"><% } %>
   <% } %>
   <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="/">Indie Shelf</a>
+    <a class="brand" href="/"><img src="/assets/logo.svg" width="28" height="28" alt="">Indie Shelf</a>
     <button class="nav menu" id="menu" type="button" aria-expanded="false" aria-controls="main-menu"><%- icon('list') %>Menu</button>
     <nav id="main-menu" aria-label="Main">
       <a class="nav" href="/games">All games</a>

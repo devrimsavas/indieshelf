@@ -50,9 +50,14 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
 
   router.get('/', (req, res) => {
     res.render('home', {
-      title: 'Indie Shelf', genres: genres(db), random: randomGames(db, viewer(req)), recent: recentGames(db, viewer(req)), groups: allGroups(db), q: '', genre: '',
+      title: 'Indie Shelf', genres: genres(db), recent: recentGames(db, viewer(req)), groups: allGroups(db), q: '', genre: '',
       description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: '',
     });
+  });
+
+  // Never cached: going back and forth, or pressing the button, always gives a new set.
+  router.get('/random', (req, res) => {
+    res.set('Cache-Control', 'no-store').render('random', { title: 'Picked at random', games: randomGames(db, viewer(req)) });
   });
 
   router.get('/games', (req, res) => {

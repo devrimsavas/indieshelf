@@ -10,15 +10,12 @@
     <img class="desk" src="/assets/desk.webp" width="1116" height="468" alt="">
   </section>
 </div>
-<section class="finder"><div class="wrap"><%- include('partials/search') %></div></section>
+<section class="finder"><div class="wrap"><%- include('partials/search') %>
+  <p class="lucky">Not looking for anything special? <a class="button" href="/random"><%- icon('shuffle') %>Pick some at random</a></p></div></section>
 <div class="wrap page">
   <% if (recent.length) { %>
   <section>
-    <div class="head"><div><h2>Picked at random</h2><p>A new set every visit. Every game has the same chance.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/"><%- icon("shuffle") %>Shuffle again</a></div></div>
-    <%- include('partials/games', { games: random }) %>
-  </section>
-  <section>
-    <div class="head"><div><h2>Recently added</h2><p>The latest 50 games, newest first.</p></div><a class="button" href="/games">Browse all games<%- icon("arrow") %></a></div>
+    <div class="head"><div><h2>Recently added</h2><p>The latest 50 games, newest first.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/games">Browse all games<%- icon("arrow") %></a></div></div>
     <%- include('partials/games', { games: recent }) %>
   </section>
   <% } else { %>

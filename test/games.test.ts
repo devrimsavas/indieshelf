@@ -34,6 +34,7 @@ it('shows a new game at once, and its picture only after approval', async (t) =>
   assert.equal(page, '/games/tin-harbor');
   const small = `/pictures/${s.files()[0]}-small.webp`;
   assert.match((await s.guest.get('/')).body, /Tin Harbor[\s\S]*Run a tiny port/);
+  assert.match((await s.guest.get('/random')).body, /Tin Harbor/);
   assert.match((await s.guest.get(page)).body, /Picture waiting for review/);
   assert.ok(!(await s.guest.get(page)).body.includes(s.files()[0]!));
   assert.equal((await s.guest.get(small)).status, 404);

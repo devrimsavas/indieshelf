@@ -40,7 +40,7 @@ function cards(db: DB, sql: string, params: Record<string, unknown>): GameCard[]
 export const genres = (db: DB) => db.prepare('SELECT id, slug, name FROM genres ORDER BY name').all() as { id: number; slug: string; name: string }[];
 export const engines = (db: DB) => db.prepare("SELECT DISTINCT engine FROM public_games WHERE engine <> '' ORDER BY engine COLLATE NOCASE").pluck().all() as string[];
 
-export const randomGames = (db: DB, viewer: number, limit = 4) => cards(db, `${PUBLIC_CARD} ORDER BY random() LIMIT @limit`, { viewer, limit });
+export const randomGames = (db: DB, viewer: number, limit = 12) => cards(db, `${PUBLIC_CARD} ORDER BY random() LIMIT @limit`, { viewer, limit });
 export const recentGames = (db: DB, viewer: number, limit = 50) => cards(db, `${PUBLIC_CARD} ORDER BY g.created_at DESC, g.id DESC LIMIT @limit`, { viewer, limit });
 export const savedGames = (db: DB, viewer: number) => cards(db, `${PUBLIC_CARD} JOIN saved_games sg ON sg.game_id = g.id AND sg.user_id = @viewer ORDER BY sg.saved_at DESC, g.id DESC`, { viewer });
 export const ownGames = (db: DB, viewer: number) => cards(db, `${OWN_CARD} WHERE g.user_id = @viewer ORDER BY g.created_at DESC, g.id DESC`, { viewer });
