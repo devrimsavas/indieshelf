@@ -16,6 +16,7 @@
 <symbol id="grid" viewBox="0 0 24 24" ><path fill="currentColor" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></symbol>
 <symbol id="list" viewBox="0 0 24 24" ><path fill="currentColor" d="M3 4h4v4H3zM9 4.500h12v3H9zM3 10h4v4H3zM9 10.500h12v3H9zM3 16h4v4H3zM9 16.500h12v3H9z"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24" ><path d="M4 12h16M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="chat" viewBox="0 0 24 24" ><path d="M3 4h18v13H11l-5 4v-4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="group" viewBox="0 0 24 24" ><circle cx="8.500" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.500 21c0-5 3-7 7-7s7 2 7 7M15.500 4.300a4 4 0 0 1 0 7.400M18.500 14.500c2.500.8 4 3 4 6.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="visit" viewBox="0 0 24 24" ><path d="M10 4H4v16h16v-6M14 3h7v7M21 3L11 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
