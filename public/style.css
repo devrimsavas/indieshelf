@@ -261,9 +261,7 @@ fieldset .check { margin-right: 14px; }
 .prose .row { margin-top: 32px; }
 .signed { display: flex; align-items: center; gap: 18px; margin-top: 28px; }
 .signed p { margin: 0; }
-.signed a { flex: none; }
-.signed p a { flex: initial; }
-.signed img { display: block; filter: drop-shadow(0 3px 5px #0006); }
+.signed img { flex: none; display: block; filter: drop-shadow(0 3px 5px #0006); }
 @media (max-width: 460px) { .signed img { width: 116px; height: auto; } }
 
 .admin { gap: 24px; }
