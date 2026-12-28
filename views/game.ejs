@@ -1,7 +1,7 @@
 <%- include('partials/top') %>
 <div class="wrap page">
   <% if (!g.isPublic) { %><p class="alert">This game is hidden. Only you and the admin can see this page.</p><% } %>
-  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit">Change it</a></p><% } %>
+  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit"><%- icon("edit") %>Change it</a></p><% } %>
   <div class="game">
     <div>
       <div class="gallery" data-gallery>
@@ -15,8 +15,8 @@
     <aside>
       <div><h1><%= g.title %></h1><a class="by" href="/games?creator=<%= encodeURIComponent(g.creator_slug) %>"><%= g.creator %></a></div>
       <p class="lead"><%= g.summary %></p>
-      <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
-      <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
+      <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%- icon("visit") %><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
+      <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
       <dl>
         <% [['Genre', g.genre], ['Plays on', g.platforms.map((p) => PLATFORMS[p]).join(', ')], ['Price', PRICES[g.price_type]], ['Status', STATUSES[g.dev_status]], ['Released', g.release_date && niceDate(g.release_date)], ['Engine', g.engine], ['Language', g.language], ['Added', niceDate(g.created_at)]].filter(([, v]) => v).forEach(([k, v]) => { %><dt><%= k %></dt><dd><%= v %></dd><% }) %>
       </dl>
@@ -28,7 +28,7 @@
           <label>What is wrong with this listing?<textarea name="message" rows="3" maxlength="2000" required placeholder="For example: this is my game and someone else added it"><%= report %></textarea></label>
           <label>Email, if you want an answer (optional)<input name="email" type="email" autocomplete="email"></label>
           <%- include('partials/trap') %><%- include('partials/error', { text: reportError }) %>
-          <button class="button">Send to admin</button>
+          <button class="button"><%- icon("mail") %>Send to admin</button>
         </form>
       </details>
       <% } %>

@@ -28,7 +28,7 @@
       <div><h2><%= total === 1 ? '1 game' : `${total} games` %><%= creator ? ` by ${creator.name}` : '' %><%= group ? ` shared in ${group.name}` : '' %></h2>
         <p><%= pages > 1 ? `Page ${page} of ${pages}` : '' %><% if (filtered) { %> <a href="/games">Clear all filters</a><% } %></p></div>
       <div class="row">
-        <% if (creator && creator.id !== user?.id) { %><form method="post" action="/creators/<%= encodeURIComponent(creator.slug) %>/save"><button class="button<%= creator.saved ? ' on' : '' %>"><%= creator.saved ? 'Creator saved' : 'Save this creator' %></button></form><% } %>
+        <% if (creator && creator.id !== user?.id) { %><form method="post" action="/creators/<%= encodeURIComponent(creator.slug) %>/save"><button class="button<%= creator.saved ? ' on' : '' %>"><%- icon(creator.saved ? 'saved' : 'save') %><%= creator.saved ? 'Creator saved' : 'Save this creator' %></button></form><% } %>
         <%- include('partials/view-switch') %>
       </div>
     </div>

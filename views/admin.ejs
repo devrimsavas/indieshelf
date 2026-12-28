@@ -11,8 +11,8 @@
     <a class="look" href="/pictures/<%= p.file %>.webp"><img src="/pictures/<%= p.file %>.webp" width="<%= p.width %>" height="<%= p.height %>" alt="Uploaded picture for <%= p.title %>"></a>
     <div>
       <h2><a href="/games/<%= encodeURIComponent(p.slug) %>"><%= p.title %></a></h2><p>by <%= p.creator %><%= p.replaces_id ? ', replaces an approved picture' : '' %></p><p><%= p.summary %></p>
-      <form method="post" action="/admin/pictures/<%= p.id %>/approve"><button class="button go big wide">&#10003;&ensp;Approve picture</button></form>
-      <form class="reject" method="post" action="/admin/pictures/<%= p.id %>/reject"><label>Reason if you reject it<select name="reason"><% reasons.forEach((r) => { %><option><%= r %></option><% }) %></select></label><button class="button">&#10005;&ensp;Reject picture</button></form>
+      <form method="post" action="/admin/pictures/<%= p.id %>/approve"><button class="button go big wide"><%- icon("check") %>Approve picture</button></form>
+      <form class="reject" method="post" action="/admin/pictures/<%= p.id %>/reject"><label>Reason if you reject it<select name="reason"><% reasons.forEach((r) => { %><option><%= r %></option><% }) %></select></label><button class="button"><%- icon("cross") %>Reject picture</button></form>
       <%- block(p) %>
     </div>
   </article><% }) %>
@@ -27,8 +27,8 @@
     <h2><%= r.name %></h2><p><a href="<%= r.url %>" rel="noopener"><%= r.url %></a></p><p>sent by <%= r.sender %>, <%= niceDate(r.created_at) %>, <%= r.sender_email %></p>
     <p class="message"><%= r.about %></p>
     <a class="button play" href="<%= r.post_url %>" rel="noopener">See the post</a>
-    <div class="row decide"><%- act(`groups/${r.id}/approve`, '&#10003;&ensp;Put on the list', 'go') %>
-      <form class="row" method="post" action="/admin/groups/<%= r.id %>/reject"><button class="button">&#10005;&ensp;Reject</button><select name="reason" aria-label="Reason if you reject it"><% groupReasons.forEach((x) => { %><option><%= x %></option><% }) %></select></form>
+    <div class="row decide"><%- act(`groups/${r.id}/approve`, icon('check') + 'Put on the list', 'go') %>
+      <form class="row" method="post" action="/admin/groups/<%= r.id %>/reject"><button class="button"><%- icon("cross") %>Reject</button><select name="reason" aria-label="Reason if you reject it"><% groupReasons.forEach((x) => { %><option><%= x %></option><% }) %></select></form>
       <%- block(r) %></div>
   </article><% }) %>
   <% if (listings.length) { %><h2>On the list</h2><% } %>

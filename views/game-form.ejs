@@ -17,13 +17,13 @@
       <img src="/pictures/<%= p.file %>-small.webp" alt="">
       <div>
         <strong><%= p.status === 'approved' ? 'On the site' : p.status === 'pending' ? (p.replaces_id ? 'New version, waiting for review' : 'Waiting for review') : `Not approved: ${p.reject_reason}` %></strong>
-        <form method="post" action="<%= base %>/pictures" enctype="multipart/form-data"><input type="hidden" name="replaces" value="<%= p.id %>"><label>Use another picture instead<input type="file" name="pictures" accept="image/jpeg,image/png,image/webp,image/gif" required></label><button class="button">Replace</button></form>
-        <% if (game.pictures.length > 1) { %><form method="post" action="<%= base %>/pictures/<%= p.id %>/remove"><button class="button">Remove</button></form><% } %>
+        <form method="post" action="<%= base %>/pictures" enctype="multipart/form-data"><input type="hidden" name="replaces" value="<%= p.id %>"><label>Use another picture instead<input type="file" name="pictures" accept="image/jpeg,image/png,image/webp,image/gif" required></label><button class="button"><%- icon("shuffle") %>Replace</button></form>
+        <% if (game.pictures.length > 1) { %><form method="post" action="<%= base %>/pictures/<%= p.id %>/remove"><button class="button"><%- icon("trash") %>Remove</button></form><% } %>
       </div>
     </div>
     <% }) %>
     <% if (game.pictures.length < maxPictures) { %>
-    <form method="post" action="<%= base %>/pictures" enctype="multipart/form-data"><label>Add pictures<input type="file" name="pictures" multiple accept="image/jpeg,image/png,image/webp,image/gif" required></label><button class="button">Upload</button></form>
+    <form method="post" action="<%= base %>/pictures" enctype="multipart/form-data"><label>Add pictures<input type="file" name="pictures" multiple accept="image/jpeg,image/png,image/webp,image/gif" required></label><button class="button"><%- icon("plus") %>Upload</button></form>
     <% } %>
   </section>
   <h2 class="gap">Details</h2>
@@ -56,12 +56,12 @@
       <%- err('release') %><%- err('engine') %><%- err('language') %>
     </details>
     <% if (!game) { %><div class="field"><label class="check"><input type="checkbox" name="own" value="yes" required>This is my game</label><%- err('own') %></div><% } %>
-    <button class="button go big"><%= game ? 'Save changes' : 'Add my game' %></button>
+    <button class="button go big"><%- icon(game ? 'check' : 'plus') %><%= game ? 'Save changes' : 'Add my game' %></button>
   </form>
 
   <% if (game) { %>
   <section class="danger"><h2>Delete this game</h2><p>This removes the game and its pictures. It cannot be undone.</p>
-    <form method="post" action="<%= base %>/delete"><label class="check"><input type="checkbox" name="confirm" value="yes" required>Yes, delete it</label><button class="button">Delete this game</button></form></section>
+    <form method="post" action="<%= base %>/delete"><label class="check"><input type="checkbox" name="confirm" value="yes" required>Yes, delete it</label><button class="button"><%- icon("trash") %>Delete this game</button></form></section>
   <% } %>
 </div>
 <script src="/assets/game-form.js" defer></script>

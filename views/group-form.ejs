@@ -9,7 +9,7 @@
     <div class="field"><label>Its address<input name="url" maxlength="500" required placeholder="https://www.facebook.com/groups/..." value="<%= form.url %>"></label><%- err('url') %></div>
     <div class="field"><label>One sentence about it<input name="about" maxlength="160" required value="<%= form.about %>"></label><%- err('about') %></div>
     <div class="field"><label>Address of your post about Indie Shelf<input name="post" maxlength="500" required placeholder="https://www.facebook.com/groups/.../posts/..." value="<%= form.post %>"></label><p class="help">Put this address in the post: <strong><%= appUrl %></strong>. If the group is closed, I may ask you for a screenshot.</p><%- err('post') %></div>
-    <button class="button go big">Send</button>
+    <button class="button go big"><%- icon("mail") %>Send</button>
   </form>
   <% if (requests.length) { %>
   <section class="danger"><h2>What you sent</h2>

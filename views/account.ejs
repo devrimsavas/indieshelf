@@ -5,7 +5,7 @@
   <% if (saved) { %><p class="alert" role="status">Your name is saved.</p><% } %>
   <form method="post" action="/account/name">
     <%- include('partials/name-field', { optional: false }) %>
-    <button class="button go big">Save name</button>
+    <button class="button go big"><%- icon("check") %>Save name</button>
   </form>
   <form class="gap" method="post" action="/logout"><button class="button">Sign out</button></form>
   <section class="danger">
@@ -14,7 +14,7 @@
     <form method="post" action="/account/delete">
       <label class="check"><input type="checkbox" name="confirm" value="yes" required> Yes, delete everything</label>
       <% if (deleteError) { %><p class="status" data-state="bad" role="alert"><%= deleteError %></p><% } %>
-      <button class="button">Delete my account</button>
+      <button class="button"><%- icon("trash") %>Delete my account</button>
     </form>
   </section>
 </div>

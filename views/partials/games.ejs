@@ -7,8 +7,8 @@
       <% } else { %><span class="no-picture"><%= g.waiting ? 'Picture waiting for review' : 'No picture yet' %></span><% } %>
     </a>
     <div class="name"><h3><a href="<%= link %>"><%= g.title %></a></h3><a class="by" href="/games?creator=<%= encodeURIComponent(g.creator_slug) %>"><%= g.creator %></a></div>
-    <% if (locals.own) { %><a class="button save" href="<%= link %>/edit">Change</a>
-    <% } else { %><form class="save" method="post" action="<%= link %>/save"><button class="button<%= g.saved ? ' on' : '' %>" aria-label="<%= (g.saved ? 'Remove from my shelf: ' : 'Save to my shelf: ') + g.title %>"><%= g.saved ? 'Saved' : 'Save' %></button></form><% } %>
+    <% if (locals.own) { %><a class="button save" href="<%= link %>/edit"><%- icon("edit") %>Change</a>
+    <% } else { %><form class="save" method="post" action="<%= link %>/save"><button class="button<%= g.saved ? ' on' : '' %>" aria-label="<%= (g.saved ? 'Remove from my shelf: ' : 'Save to my shelf: ') + g.title %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved' : 'Save' %></button></form><% } %>
     <p class="summary"><%= g.summary %></p>
     <div class="tags"><span><%= g.genre %></span><% if (g.price_type) { %><span><%= PRICES[g.price_type] %></span><% } %><% if (g.platforms.length) { %><span><%= g.platforms.map((p) => PLATFORMS[p]).join(', ') %></span><% } %></div>
     <p class="date">Added <%= niceDate(g.created_at) %></p>

@@ -9,7 +9,7 @@
     <div class="field"><label>Your message<textarea name="message" rows="6" maxlength="2000" required><%= message %></textarea></label></div>
     <div class="field"><label>Email, if you want an answer (optional)<input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="<%= email %>"></label></div>
     <%- include('partials/trap') %><%- include('partials/error', { text: error }) %>
-    <button class="button go big">Send feedback</button>
+    <button class="button go big"><%- icon("chat") %>Send feedback</button>
   </form>
   <% } %>
 </div>

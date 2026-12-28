@@ -1,7 +1,7 @@
 <%- include('partials/top') %>
 <% const listed = groups.filter((g) => g.listed); const others = groups.filter((g) => !g.listed); %>
 <div class="wrap page">
-  <div class="head"><div><h1>Groups that share Indie Shelf</h1><p>These groups and pages help by telling people about this site. No money is involved. In alphabetical order.</p></div><a class="button go" href="/groups/add">Add your group</a></div>
+  <div class="head"><div><h1>Groups that share Indie Shelf</h1><p>These groups and pages help by telling people about this site. No money is involved. In alphabetical order.</p></div><a class="button go" href="/groups/add"><%- icon("plus") %>Add your group</a></div>
   <% if (listed.length) { %><%- include('partials/groups', { groups: listed }) %><% } else { %><p class="empty">No groups yet. Share Indie Shelf in yours and be the first.</p><% } %>
   <% if (others.length) { %>
   <section class="ruled">

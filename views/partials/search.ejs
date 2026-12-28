@@ -1,10 +1,10 @@
 <%# The search box and the genres, on the front page and above the results. %>
 <form class="search" action="/games" role="search">
   <input name="q" type="search" aria-label="Search games" placeholder="Game, creator or a word from the description" value="<%= q %>">
-  <button class="button go">Search</button>
+  <button class="button go"><%- icon("search") %>Search</button>
 </form>
-<div class="row genres">
+<div class="genres">
   <% genres.forEach((g) => { const on = g.slug === genre; %>
-    <a href="<%= locals.address ? address({ genre: on ? '' : g.slug }) : '/games?genre=' + g.slug %>"<% if (on) { %> aria-current="true"<% } %>><%= g.name %></a>
+    <a href="<%= locals.address ? address({ genre: on ? '' : g.slug }) : '/games?genre=' + g.slug %>"<% if (on) { %> aria-current="true"<% } %>><%- icon(g.slug) %><%= g.name %></a>
   <% }) %>
 </div>

@@ -2,7 +2,7 @@
 <div class="wrap page">
   <h1>My shelf</h1>
   <section>
-    <div class="head"><div><h2>Games I added</h2><p>Your games are listed right away. Pictures show once they are approved.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/add">Add a game</a></div></div>
+    <div class="head"><div><h2>Games I added</h2><p>Your games are listed right away. Pictures show once they are approved.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/add"><%- icon("plus") %>Add a game</a></div></div>
     <% if (own.length) { %><%- include('partials/games', { games: own, own: true }) %><% } else { %><p class="empty">You have not added a game yet.</p><% } %>
   </section>
   <section>
