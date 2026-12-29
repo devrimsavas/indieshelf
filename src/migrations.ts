@@ -233,4 +233,8 @@ export const migrations: string[] = [
   -- A link to a video on YouTube. Only a link: the site itself loads nothing from YouTube.
   ALTER TABLE games ADD COLUMN video TEXT CHECK (video LIKE 'https://www.youtube.com/watch?v=%');
   `,
+  `
+  -- How long one sitting takes, so people can look for something that fits the time they have.
+  ALTER TABLE games ADD COLUMN session_length TEXT CHECK (session_length IN ('short', 'medium', 'long'));
+  `,
 ];

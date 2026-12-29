@@ -215,12 +215,12 @@ h2.gap { margin-bottom: 20px; }
 }
 
 /* All filters in one slim row. */
-.filters .wrap { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 10px; padding-block: 16px 0; }
+.filters .wrap { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: end; gap: 10px 8px; padding-block: 16px 0; }
 .filters label { font-size: 13px; font-weight: 500; color: var(--muted); }
-.filters label select, .filters label input:not([type=checkbox]) { min-height: 40px; height: 40px; margin-top: 4px; padding: 0 10px; font-size: 15px; color: var(--ink); }
+.filters label select, .filters label input:not([type=checkbox]) { min-height: 40px; height: 40px; margin-top: 4px; padding: 0 8px; font-size: 14px; color: var(--ink); }
 .filters + .page { padding-top: 28px; }
-@media (max-width: 1000px) { .filters .wrap { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 620px) { .filters .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters label:last-of-type { grid-column: 1 / -1; } }
+@media (max-width: 1140px) { .filters .wrap { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .filters .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 summary { width: fit-content; min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }

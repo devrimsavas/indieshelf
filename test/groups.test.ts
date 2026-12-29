@@ -15,7 +15,7 @@ async function siteWith(t: TestContext) {
   await member.signIn('a@example.com', 'mudlark');
   await admin.signIn('boss@example.com', 'the_boss');
   const addGame = (title: string, groups: string) => createGame(site.db, 1, {
-    title, summary: 'x', about: '', genreId: 1, links: [], video: null, platforms: [], price: null, status: null, engine: null, language: null, releaseDate: null, groups: parseGroups(groups) as GameInput['groups'],
+    title, summary: 'x', about: '', genreId: 1, links: [], video: null, platforms: [], price: null, status: null, session: null, engine: null, language: null, releaseDate: null, groups: parseGroups(groups) as GameInput['groups'],
   }, []);
   return { ...site, member, admin, guest, addGame };
 }

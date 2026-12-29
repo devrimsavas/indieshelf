@@ -8,7 +8,7 @@ import {
   savedCreators, savedGames, searchGames, toForm, toggleSavedCreator, toggleSavedGame, updateGame, type Filters, type GamePage,
 } from '../games.js';
 import { allGroups, frontGroups } from '../groups.js';
-import { choice, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from '../labels.js';
+import { choice, PLATFORMS, PRICES, SESSIONS, SORTS, STATUSES, STORES } from '../labels.js';
 import { BadPicture, MAX_PICTURE_MB, MAX_PICTURES, type Picture, type PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
 import { backTo, requireUser, setDraftCookie } from '../session.js';
@@ -52,7 +52,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     const get = (name: string): string => line(req.query[name]).slice(0, 100);
     const since = get('since');
     const filters: Filters = {
-      q: get('q'), genre: get('genre'), platform: choice(PLATFORMS, req.query.platform) ?? '', price: choice(PRICES, req.query.price) ?? '',
+      q: get('q'), genre: get('genre'), platform: choice(PLATFORMS, req.query.platform) ?? '', price: choice(PRICES, req.query.price) ?? '', session: choice(SESSIONS, req.query.session) ?? '',
       store: choice(STORES, req.query.store) ?? '', status: choice(STATUSES, req.query.status) ?? '', engine: get('engine'),
       creator: get('creator'), group: get('group'), since: /^\d{4}-\d\d-\d\d$/.test(since) ? since : '',
     };

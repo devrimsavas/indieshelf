@@ -1,13 +1,13 @@
 // Reads and checks the "Add your game" form.
 import { groupAddress } from './groups.js';
-import { choice, PLATFORMS, PRICES, STATUSES, type Platform, type Price, type Status, type Store } from './labels.js';
+import { choice, PLATFORMS, PRICES, SESSIONS, STATUSES, type Platform, type Price, type Session, type Status, type Store } from './labels.js';
 import { block, fold, line } from './text.js';
 
 export interface GroupInput { name: string; key: string; url: string | null }
 export interface GameInput {
   title: string; summary: string; about: string; genreId: number;
   links: { store: Store; url: string }[]; video: string | null;
-  platforms: Platform[]; price: Price | null; status: Status | null;
+  platforms: Platform[]; price: Price | null; status: Status | null; session: Session | null;
   engine: string | null; language: string | null; releaseDate: string | null;
   groups: GroupInput[];
 }
@@ -15,11 +15,11 @@ export interface GameInput {
 /** What the form shows: exactly what was typed. */
 export interface GameForm {
   title: string; summary: string; about: string; genre: string; url: string; url2: string; video: string; platforms: string[];
-  price: string; status: string; engine: string; language: string; release: string; groups: string;
+  price: string; status: string; session: string; engine: string; language: string; release: string; groups: string;
 }
 export type Errors = Partial<Record<keyof GameForm | 'pictures' | 'own', string>>;
 
-export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', engine: '', language: '', release: '', groups: '' };
+export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', groups: '' };
 export const MAX_GROUPS = 5;
 
 export function parseLink(input: string): { store: Store; url: string } | null {
@@ -69,7 +69,7 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
     title: line(body.title), summary: line(body.summary), about: block(body.about), genre: line(body.genre),
     url: line(body.url), url2: line(body.url2), video: line(body.video),
     platforms: [body.platforms].flat().filter((p): p is string => typeof p === 'string'),
-    price: line(body.price), status: line(body.status), engine: line(body.engine), language: line(body.language),
+    price: line(body.price), status: line(body.status), session: line(body.session), engine: line(body.engine), language: line(body.language),
     release: line(body.release), groups: block(body.groups),
   };
   const errors: Errors = {};
@@ -99,7 +99,7 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
       title: form.title, summary: form.summary, about: form.about, genreId: Number(form.genre),
       links: [first, second].filter((l) => l !== null), video,
       platforms: [...new Set(form.platforms.map((p) => choice(PLATFORMS, p)).filter((p) => p !== null))],
-      price: choice(PRICES, form.price), status: choice(STATUSES, form.status),
+      price: choice(PRICES, form.price), status: choice(STATUSES, form.status), session: choice(SESSIONS, form.session),
       engine: form.engine || null, language: form.language || null, releaseDate: form.release || null,
       groups: typeof groups === 'string' ? [] : groups,
     },

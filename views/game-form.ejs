@@ -47,6 +47,7 @@
     <% } %>
     <section class="part"><h2>About it</h2>
     <div class="field"><label>One sentence about it<input name="summary" maxlength="120" required value="<%= form.summary %>"></label><p class="help">Shown in search results, 120 characters at most.</p><%- err('summary') %></div>
+    <div class="field"><label>How long is one session? (optional)<%- select('session', 'Not set', Object.entries(SESSIONS), form.session) %></label><p class="help">So people can find a game for the time they have.</p></div>
     <div class="field"><label>About the game (optional)<textarea name="about" rows="7" maxlength="5000" placeholder="Write whatever you like: the story, how it plays, why you made it."><%= form.about %></textarea></label><%- err('about') %></div>
     <div class="field" data-groups><label>Facebook or Instagram groups where you share your game (optional)<input name="groups" list="known-groups" autocomplete="off" placeholder="Group name or link" value="<%= form.groups %>"></label>
       <datalist id="known-groups"><% knownGroups.forEach((g) => { %><option value="<%= g.name %>"></option><% }) %></datalist>

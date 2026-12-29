@@ -6,6 +6,7 @@
   <div class="wrap">
     <% ['q', 'genre', 'creator', 'group'].filter((k) => filters[k]).forEach((k) => { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% }) %>
     <label>Plays on<select name="platform"><option value="">Any platform</option><%- options(Object.entries(PLATFORMS), filters.platform) %></select></label>
+    <label>One session<select name="session"><option value="">Any length</option><%- options(Object.entries(SESSIONS), filters.session) %></select></label>
     <label>Price<select name="price"><option value="">Any price</option><%- options(Object.entries(PRICES), filters.price) %></select></label>
     <label>Published on<select name="store"><option value="">Anywhere</option><%- options(Object.entries(STORES), filters.store) %></select></label>
     <label>Status<select name="status"><option value="">Any status</option><%- options(Object.entries(STATUSES), filters.status) %></select></label>

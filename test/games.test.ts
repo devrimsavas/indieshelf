@@ -107,13 +107,13 @@ it('refuses files that are not pictures, too small or too big', async (t) => {
 
 it('finds games by words, without accents, and by every filter', async (t) => {
   const s = await siteWith(t);
-  await s.add({ title: 'Gökçe Tales', genre: '2', price: 'paid', status: 'demo', engine: 'Godot', platforms: 'web', groups: 'Godot Friends', release: '2026-05-01' });
+  await s.add({ title: 'Gökçe Tales', genre: '2', price: 'paid', status: 'demo', session: 'short', engine: 'Godot', platforms: 'web', groups: 'Godot Friends', release: '2026-05-01' });
   await s.add({ title: '100% Rook', url: 'https://store.steampowered.com/app/1' });
   const titles = async (query: string) => [...(await s.guest.get(`/games?${query}`)).body.matchAll(/<h3><a[^>]*>([^<]+)/g)].map((m) => m[1]);
   assert.deepEqual(await titles('q=gokce+MUDLARK'), ['Gökçe Tales']);
   assert.deepEqual(await titles('q=100%25'), ['100% Rook']);
   assert.deepEqual(await titles('q=nothing'), []);
-  for (const query of ['genre=adventure', 'price=paid', 'status=demo', 'engine=godot', 'platform=web', 'store=itch', 'group=godot-friends']) assert.deepEqual(await titles(query), ['Gökçe Tales'], query);
+  for (const query of ['genre=adventure', 'price=paid', 'status=demo', 'session=short', 'engine=godot', 'platform=web', 'store=itch', 'group=godot-friends']) assert.deepEqual(await titles(query), ['Gökçe Tales'], query);
   assert.deepEqual(await titles('store=steam'), ['100% Rook']);
   assert.deepEqual(await titles('sort=az'), ['100% Rook', 'Gökçe Tales']);
   assert.deepEqual(await titles('sort=released'), ['Gökçe Tales', '100% Rook']);

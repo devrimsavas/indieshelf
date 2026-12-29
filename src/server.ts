@@ -4,7 +4,7 @@ import type { Config } from './config.js';
 import type { DB } from './db.js';
 import type { SendMail } from './mailer.js';
 import { initials, platformOf } from './groups.js';
-import { FEEDBACK_KINDS, PLATFORMS, PRICES, SORTS, STATUSES, STORES } from './labels.js';
+import { FEEDBACK_KINDS, PLATFORMS, PRICES, SESSIONS, SORTS, STATUSES, STORES } from './labels.js';
 import type { PictureStore } from './pictures.js';
 import { accountRoutes } from './routes/account.js';
 import { adminRoutes, adminTodo } from './routes/admin.js';
@@ -28,7 +28,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.set('view engine', 'ejs');
   // A picture from public/icons.svg. It only decorates: the words next to it say the same.
   const icon = (name: string): string => `<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#${encodeURIComponent(name)}"/></svg>`;
-  Object.assign(app.locals, { icon, niceDate, platformOf, initials, PLATFORMS, PRICES, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
+  Object.assign(app.locals, { icon, niceDate, platformOf, initials, PLATFORMS, PRICES, SESSIONS, SORTS, STATUSES, STORES, FEEDBACK_KINDS });
 
   // Used by Docker and uptime checks: answers only if the database does too.
   app.get('/health', (_req, res) => {
