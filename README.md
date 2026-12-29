@@ -21,6 +21,8 @@ Then open http://localhost:3100. To sign in, enter any email address: without a 
 
 To fill the shelf with example games, run `npm run seed -- you@example.com`. They are added to the account with that email address. Set `ADMIN_EMAIL` to the same address to try the admin page.
 
+`npm run tidy` takes games off the shelf from the command line, or marks one as unfinished. How to use it is at the top of `src/tidy.ts`.
+
 Settings are optional: copy `sample_env.txt` to `.env` to change them. The database is created in `data/` on the first start.
 
 ## Check the code

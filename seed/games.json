@@ -1,124 +1,5 @@
 [
   {
-    "title": "Tetris",
-    "genre": "puzzle",
-    "summary": "My own Tetris, written from scratch.",
-    "about": "First written in C# with Raylib, then brought to the browser.",
-    "links": [
-      "https://devrimdev.no/en/games/tetris"
-    ],
-    "platforms": [
-      "web"
-    ],
-    "status": "released",
-    "engine": null,
-    "language": "TypeScript",
-    "releaseDate": null,
-    "pictures": [
-      "gameplay.webp",
-      "intro.webp"
-    ]
-  },
-  {
-    "title": "Sliding Puzzle",
-    "genre": "puzzle",
-    "summary": "Put the picture back together in 3 by 3, 4 by 4 or 5 by 5.",
-    "about": "First written in Python with Tkinter, then brought to the browser.",
-    "links": [
-      "https://devrimdev.no/en/games/slide-puzzle"
-    ],
-    "platforms": [
-      "web"
-    ],
-    "status": "released",
-    "engine": null,
-    "language": "TypeScript",
-    "releaseDate": null,
-    "pictures": [
-      "slide-puzzle-play.webp",
-      "slide-puzzle-start.webp"
-    ]
-  },
-  {
-    "title": "Pişti",
-    "genre": "strategy",
-    "summary": "The classic Turkish card game.",
-    "about": "First written in Python with Tkinter, then brought to the browser.",
-    "links": [
-      "https://devrimdev.no/en/games/pisti"
-    ],
-    "platforms": [
-      "web"
-    ],
-    "status": "released",
-    "engine": null,
-    "language": "TypeScript",
-    "releaseDate": null,
-    "pictures": [
-      "pisti-table.webp",
-      "pisti-results.webp"
-    ]
-  },
-  {
-    "title": "Mastermind",
-    "genre": "puzzle",
-    "summary": "Guess the number, or let the computer guess yours.",
-    "about": "",
-    "links": [
-      "https://devrimdev.no/en/games/mastermind"
-    ],
-    "platforms": [
-      "web"
-    ],
-    "status": "released",
-    "engine": null,
-    "language": "TypeScript",
-    "releaseDate": null,
-    "pictures": [
-      "mastermind-play.webp",
-      "mastermind-computer.webp"
-    ]
-  },
-  {
-    "title": "Veni Vidi Memory",
-    "genre": "puzzle",
-    "summary": "A medieval memory game. Find all the pairs.",
-    "about": "",
-    "links": [
-      "https://tilegamesolo.onrender.com/",
-      "https://github.com/devrimsavas/TileGameSolo"
-    ],
-    "platforms": [
-      "web"
-    ],
-    "status": "released",
-    "engine": null,
-    "language": null,
-    "releaseDate": null,
-    "pictures": [
-      "venividi-play.webp",
-      "venividi-title.webp"
-    ]
-  },
-  {
-    "title": "Paratrooper (1982) in C",
-    "genre": "retro",
-    "summary": "The 1982 machine code, translated to C.",
-    "about": "Not a remake from memory: the original program was read and translated to modern code.",
-    "links": [
-      "https://github.com/devrimsavas/paratrooper-c-remake"
-    ],
-    "platforms": [],
-    "status": "released",
-    "engine": null,
-    "language": "C",
-    "releaseDate": null,
-    "pictures": [
-      "paratrooper-remake.webp",
-      "paratrooper-original.webp"
-    ]
-  },
-  {
     "title": "Star Trek: TNG, the GW-BASIC port",
     "genre": "retro",
     "summary": "The original from 1993 to 1995, playable again in 16 colours.",
@@ -163,7 +44,7 @@
   {
     "title": "Questfall",
     "genre": "adventure",
-    "summary": "An endless DOS-style dungeon. Take a quest, find the goal, stay alive.",
+    "summary": "An endless DOS-style dungeon. Early prototype: so far only the map works.",
     "about": "",
     "links": [
       "https://questfall-mu.vercel.app/",
@@ -172,7 +53,7 @@
     "platforms": [
       "web"
     ],
-    "status": "released",
+    "status": "in_development",
     "engine": "Blazor",
     "language": "C#",
     "releaseDate": null,
