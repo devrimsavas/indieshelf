@@ -23,6 +23,12 @@
     <div class="row"><%- act(`games/${r.game_id}/hide`, 'Hide game', 'go') %><%- block(r) %><%- act(`reports/${r.id}/close`, 'Nothing wrong') %></div>
   </article><% }) %>
 
+  <% answers.forEach((a) => { %><article class="item">
+    <h2>Test answer for <a href="/games/<%= encodeURIComponent(a.slug) %>"><%= a.title %></a></h2><p>Reported by the creator. Written by <%= a.sender ?? (a.name ? `someone who typed "${a.name}"` : 'someone who was not signed in') %>, <%= niceDate(a.created_at) %></p>
+    <p class="message"><%= [...JSON.parse(a.answers).map(([q, x]) => `${q}\n${x}`), a.comment].filter(Boolean).join('\n\n') %></p>
+    <div class="row"><%- act(`answers/${a.id}/close`, 'Done', 'go') %><%- a.user_id ? block(a).replace('this creator', 'the sender') : '' %></div>
+  </article><% }) %>
+
   <% requests.forEach((r) => { %><article class="item">
     <div class="who"><%- include('partials/emblem', { group: r }) %><h2><%= r.name %></h2></div><p><a href="<%= r.url %>" rel="noopener"><%= r.url %></a></p><p>sent by <%= r.sender %>, <%= niceDate(r.created_at) %>, <%= r.sender_email %></p>
     <p class="message"><%= r.about %></p>

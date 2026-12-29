@@ -53,6 +53,12 @@
       <datalist id="known-groups"><% knownGroups.forEach((g) => { %><option value="<%= g.name %>"></option><% }) %></datalist>
       <p class="help">Put a comma after each one, up to 5.</p><%- err('groups') %></div>
     </section>
+    <section class="part testers"><h2>Testers</h2>
+    <div class="field"><label class="check"><input type="checkbox" name="testers" value="yes"<%= form.testers ? ' checked' : '' %>>I'm looking for testers</label>
+      <p class="help">Your game goes on the <a href="/testers">Testers wanted</a> page for <%= testingDays %> days. Testers answer a few questions, and only you can read what they write.</p></div>
+    <div class="field extra"><label>What should they look at? (optional)<input name="testNote" maxlength="200" placeholder="For example: is level 3 too hard?" value="<%= form.testNote %>"></label><%- err('testNote') %></div>
+    <div class="field extra"><label>Link for testers (optional)<input name="testUrl" type="url" maxlength="500" placeholder="https://" value="<%= form.testUrl %>"></label><p class="help">Only if they need another link than the one above, such as TestFlight, a Google Play test or a Discord server.</p><%- err('testUrl') %></div>
+    </section>
     <details class="more"<%= game || errors.release || errors.engine || errors.language ? ' open' : '' %>>
       <summary>More details (optional)</summary>
       <fieldset><legend>Plays on</legend><div class="row"><% Object.entries(PLATFORMS).forEach(([k, l]) => { %><label class="check"><input type="checkbox" name="platforms" value="<%= k %>"<%= form.platforms.includes(k) ? ' checked' : '' %>><%= l %></label><% }) %></div></fieldset>

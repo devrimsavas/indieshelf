@@ -10,7 +10,7 @@
     <% if (locals.own) { %><a class="button save" href="<%= link %>/edit"><%- icon("edit") %>Change</a>
     <% } else { %><form class="save" method="post" action="<%= link %>/save"><button class="button<%= g.saved ? ' on' : '' %>" aria-label="<%= (g.saved ? 'Remove from my shelf: ' : 'Save to my shelf: ') + g.title %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved' : 'Save' %></button></form><% } %>
     <p class="summary"><%= g.summary %></p>
-    <div class="tags"><span><%= g.genre %></span><% if (g.price_type) { %><span><%= PRICES[g.price_type] %></span><% } %><% if (g.platforms.length) { %><span><%= g.platforms.map((p) => PLATFORMS[p]).join(', ') %></span><% } %></div>
+    <div class="tags"><% if (g.testing) { %><span class="wanted">Testers wanted</span><% } %><span><%= g.genre %></span><% if (g.price_type) { %><span><%= PRICES[g.price_type] %></span><% } %><% if (g.platforms.length) { %><span><%= g.platforms.map((p) => PLATFORMS[p]).join(', ') %></span><% } %></div>
     <p class="date">Added <%= niceDate(g.created_at) %></p>
     <% if (locals.own && (g.waiting || g.rejected)) { %><p class="note"><%= g.rejected ? 'A picture was not approved. Press Change to see why.' : 'Picture waiting for review. Only you can see it.' %></p><% } %>
   </article>

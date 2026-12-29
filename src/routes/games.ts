@@ -12,6 +12,7 @@ import { choice, PLATFORMS, PRICES, SESSIONS, SORTS, STATUSES, STORES } from '..
 import { BadPicture, MAX_PICTURE_MB, MAX_PICTURES, type Picture, type PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
 import { backTo, requireUser, setDraftCookie } from '../session.js';
+import { isTesting, TESTING_DAYS } from '../testing.js';
 import { block, line } from '../text.js';
 import { readUpload, uploadedFiles as files } from '../upload.js';
 
@@ -93,7 +94,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     // The page looks to the owner as it does to everyone else. Waiting pictures are on "Change this game".
     const pictures = g.isPublic || g.isOwner || req.user?.role === 'admin' ? g.pictures.filter((p) => p.status === 'approved') : [];
     res.status(status).render('game', {
-      title: g.title, g, pictures, waiting: g.pictures.some((p) => p.status === 'pending'), report: '', reportError: '', reportSent: false,
+      title: g.title, g, pictures, testing: isTesting(g.testers_wanted_at), waiting: g.pictures.some((p) => p.status === 'pending'), report: '', reportError: '', reportSent: false,
       description: g.summary, pageUrl: `${config.appUrl}/games/${encodeURIComponent(g.slug)}`,
       shareImage: g.isPublic && pictures[0] ? `${config.appUrl}/pictures/${pictures[0].file}-share.jpg` : '', ...extra,
     });
@@ -129,7 +130,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const showForm = (res: Response, status: number, data: { form: GameForm; errors?: Errors; game?: GamePage; notice?: string }): void => {
     res.status(status).render('game-form', {
       title: data.game ? 'Change your game' : 'Add your game', errors: {}, game: null, notice: '', ...data,
-      genres: genres(db), knownGroups: allGroups(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB,
+      genres: genres(db), knownGroups: allGroups(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS,
     });
   };
 

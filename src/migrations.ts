@@ -237,4 +237,27 @@ export const migrations: string[] = [
   -- How long one sitting takes, so people can look for something that fits the time they have.
   ALTER TABLE games ADD COLUMN session_length TEXT CHECK (session_length IN ('short', 'medium', 'long'));
   `,
+  `
+  -- Games that look for testers. The date is when the creator last said so; it runs out after 30 days.
+  ALTER TABLE games ADD COLUMN testers_wanted_at TEXT;
+  ALTER TABLE games ADD COLUMN test_note TEXT NOT NULL DEFAULT '' CHECK (length(test_note) <= 200);
+  ALTER TABLE games ADD COLUMN test_url TEXT; -- where testers get the game, if not at its normal link
+  CREATE INDEX games_testers ON games (testers_wanted_at) WHERE testers_wanted_at IS NOT NULL;
+
+  -- What testers wrote. Only the creator of the game reads it. The admin sees an answer only if the creator reports it.
+  CREATE TABLE test_answers (
+    id          INTEGER PRIMARY KEY,
+    game_id     INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    user_id     INTEGER REFERENCES users (id) ON DELETE SET NULL, -- empty if the tester was not signed in
+    name        TEXT NOT NULL CHECK (length(name) <= 40),         -- what the tester typed, may be empty
+    answers     TEXT NOT NULL CHECK (json_valid(answers)),        -- [[question, answer], ...], so old answers survive new questions
+    comment     TEXT NOT NULL CHECK (length(comment) <= 3000),
+    created_at  TEXT NOT NULL,
+    read_at     TEXT,
+    reported_at TEXT,
+    closed_at   TEXT                                              -- the admin is done with the report
+  );
+  CREATE INDEX test_answers_game ON test_answers (game_id, id);
+  CREATE INDEX test_answers_user ON test_answers (user_id);
+  `,
 ];

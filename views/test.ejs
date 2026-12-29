@@ -1,0 +1,30 @@
+<%- include('partials/top') %>
+<div class="wrap narrow wide-form">
+  <% if (sent) { %>
+  <h1>Thank you for testing <%= g.title %></h1>
+  <p class="lead">Your answers are on their way to <%= g.creator %>. Nobody else can see them.</p>
+  <div class="row"><a class="button go" href="/testers">Test another game<%- icon('arrow') %></a><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>">Back to <%= g.title %></a></div>
+  <% } else { %>
+  <h1>Test <%= g.title %></h1>
+  <p class="lead">Play it first, then come back here and answer what you can. Only <%= g.creator %>, who made it, will read this.</p>
+  <% if (g.isOwner) { %><p class="alert">This is how testers see it. You cannot send answers about your own game.</p><% } %>
+  <div class="sheet play-first">
+    <% if (g.test_note) { %><h2>What to look at</h2><p class="about"><%= g.test_note %></p><% } %>
+    <div class="row"><% (g.test_url ? [{ url: g.test_url, label: 'Get the test version' }] : g.links.map((l) => ({ url: l.url, label: l.store === 'website' ? 'Open the game' : `Open on ${STORES[l.store]}` }))).forEach((l) => { %><a class="button play" href="<%= l.url %>" target="_blank" rel="ugc noopener"><%- icon('visit') %><%= l.label %></a><% }) %></div>
+    <p class="help">It opens in a new tab, so this page stays here.</p>
+  </div>
+  <form class="sheet" method="post" action="/games/<%= encodeURIComponent(g.slug) %>/test">
+    <h2>How did it go?</h2>
+    <p class="help">Skip any question you have no answer to.</p>
+    <% questions.forEach((q) => { %>
+    <% if (q.choices) { %><fieldset><legend><%= q.text %></legend><div class="radios"><% q.choices.forEach((c) => { %><label class="check"><input type="radio" name="<%= q.id %>" value="<%= c %>"<%= given[q.id] === c ? ' checked' : '' %>><%= c %></label><% }) %></div></fieldset>
+    <% } else { %><div class="field"><label><%= q.text %><textarea name="<%= q.id %>" rows="2" maxlength="<%= maxAnswer %>" placeholder="<%= q.hint ?? '' %>"><%= given[q.id] %></textarea></label></div><% } %>
+    <% }) %>
+    <div class="field"><label>Anything else you want to say?<textarea name="comment" rows="5" maxlength="<%= maxComment %>"><%= comment %></textarea></label></div>
+    <div class="field"><label>Your name (optional)<input name="name" maxlength="40" autocomplete="nickname" value="<%= name %>"></label><p class="help">So <%= g.creator %> knows who to thank.</p></div>
+    <%- include('partials/trap') %><%- include('partials/error', { text: error }) %>
+    <button class="button go big"<%= g.isOwner ? ' disabled' : '' %>><%- icon('mail') %>Send to <%= g.creator %></button>
+  </form>
+  <% } %>
+</div>
+<%- include('partials/bottom') %>

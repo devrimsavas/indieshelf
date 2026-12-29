@@ -4,25 +4,26 @@ import type { GameForm, GameInput } from './gameForm.js';
 import { findOrAddGroup } from './groups.js';
 import type { Sort } from './labels.js';
 import type { Picture } from './pictures.js';
+import { isTesting, setTesting, testingSince } from './testing.js';
 import { fold, slugify } from './text.js';
 import { hash, secret } from './users.js';
 
 export interface GameCard {
   id: number; slug: string; title: string; summary: string; price_type: string | null; created_at: string;
-  genre: string; creator: string; creator_slug: string; platforms: string[]; picture: string | null; waiting: boolean; rejected: boolean; saved: boolean;
+  genre: string; creator: string; creator_slug: string; platforms: string[]; picture: string | null; waiting: boolean; rejected: boolean; saved: boolean; testing: boolean; test_note: string;
 }
 export interface Shot { id: number; file: string; width: number; height: number; status: 'pending' | 'approved' | 'rejected'; reject_reason: string | null; replaces_id: number | null }
 export interface Filters { q?: string; genre?: string; platform?: string; price?: string; store?: string; status?: string; session?: string; engine?: string; creator?: string; group?: string; since?: string }
 export interface GameRow {
   id: number; user_id: number; genre_id: number; slug: string; title: string; summary: string; about: string; dev_status: string | null; price_type: string | null;
-  engine: string | null; language: string | null; release_date: string | null; video: string | null; session_length: string | null; created_at: string; hidden_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
+  engine: string | null; language: string | null; release_date: string | null; video: string | null; session_length: string | null; testers_wanted_at: string | null; test_note: string; test_url: string | null; created_at: string; hidden_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
 }
 
 export const PER_PAGE = 24;
 const now = (): string => new Date().toISOString();
 
 const cardSql = (games: string, pictures: string): string => `
-  SELECT g.id, g.slug, g.title, g.summary, g.price_type, g.created_at, gr.name AS genre, u.name AS creator, u.slug AS creator_slug,
+  SELECT g.id, g.slug, g.title, g.summary, g.price_type, g.created_at, g.testers_wanted_at, g.test_note, gr.name AS genre, u.name AS creator, u.slug AS creator_slug,
     (SELECT group_concat(platform) FROM game_platforms WHERE game_id = g.id) AS platforms,
     (SELECT file FROM ${pictures} WHERE game_id = g.id ORDER BY position, id LIMIT 1) AS picture,
     EXISTS (SELECT 1 FROM screenshots WHERE game_id = g.id AND status = 'pending') AS waiting,
@@ -33,8 +34,8 @@ const PUBLIC_CARD = cardSql('public_games', 'public_screenshots');
 const OWN_CARD = cardSql('games', 'current_screenshots');
 
 function cards(db: DB, sql: string, params: Record<string, unknown>): GameCard[] {
-  return (db.prepare(sql).all(params) as (Omit<GameCard, 'platforms'> & { platforms: string | null })[])
-    .map((c) => ({ ...c, platforms: c.platforms?.split(',') ?? [], waiting: Boolean(c.waiting), rejected: Boolean(c.rejected), saved: Boolean(c.saved) }));
+  return (db.prepare(sql).all(params) as (Omit<GameCard, 'platforms' | 'testing'> & { platforms: string | null; testers_wanted_at: string | null })[])
+    .map((c) => ({ ...c, platforms: c.platforms?.split(',') ?? [], waiting: Boolean(c.waiting), rejected: Boolean(c.rejected), saved: Boolean(c.saved), testing: isTesting(c.testers_wanted_at) }));
 }
 
 export const genres = (db: DB) => db.prepare('SELECT id, slug, name FROM genres ORDER BY name').all() as { id: number; slug: string; name: string }[];
@@ -42,6 +43,7 @@ export const engines = (db: DB) => db.prepare("SELECT DISTINCT engine FROM publi
 
 export const randomGames = (db: DB, viewer: number, limit = 12) => cards(db, `${PUBLIC_CARD} ORDER BY random() LIMIT @limit`, { viewer, limit });
 export const recentGames = (db: DB, viewer: number, limit = 50) => cards(db, `${PUBLIC_CARD} ORDER BY g.created_at DESC, g.id DESC LIMIT @limit`, { viewer, limit });
+export const gamesWantingTesters = (db: DB, viewer: number) => cards(db, `${PUBLIC_CARD} WHERE g.testers_wanted_at > @since ORDER BY g.testers_wanted_at DESC, g.id DESC LIMIT 200`, { viewer, since: testingSince() });
 export const savedGames = (db: DB, viewer: number) => cards(db, `${PUBLIC_CARD} JOIN saved_games sg ON sg.game_id = g.id AND sg.user_id = @viewer ORDER BY sg.saved_at DESC, g.id DESC`, { viewer });
 export const ownGames = (db: DB, viewer: number) => cards(db, `${OWN_CARD} WHERE g.user_id = @viewer ORDER BY g.created_at DESC, g.id DESC`, { viewer });
 
@@ -116,6 +118,7 @@ export function createGame(db: DB, userId: number, game: GameInput, pictures: Pi
     const id = db.prepare(`INSERT INTO games (user_id, genre_id, slug, title, summary, about, dev_status, price_type, engine, language, release_date, video, session_length, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, game.genreId, slug, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, game.video ?? null, game.session ?? null, now(), now()).lastInsertRowid;
     writeDetails(db, id, game);
+    setTesting(db, id, game.testers);
     pictures.forEach((p) => addPicture(db, Number(id), p));
     return slug;
   })();
@@ -127,6 +130,7 @@ export function updateGame(db: DB, id: number, game: GameInput): void {
     db.prepare(`UPDATE games SET genre_id = ?, title = ?, summary = ?, about = ?, dev_status = ?, price_type = ?, engine = ?, language = ?, release_date = ?, video = ?, session_length = ?, updated_at = ? WHERE id = ?`)
       .run(game.genreId, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, game.video, game.session, now(), id);
     writeDetails(db, id, game);
+    setTesting(db, id, game.testers);
   })();
 }
 
@@ -158,6 +162,7 @@ export function toForm(game: GamePage): GameForm {
     title: game.title, summary: game.summary, about: game.about, genre: String(game.genre_id), url: game.links[0]?.url ?? '', url2: game.links[1]?.url ?? '', video: game.video ?? '',
     platforms: game.platforms, price: game.price_type ?? '', status: game.dev_status ?? '', session: game.session_length ?? '', engine: game.engine ?? '', language: game.language ?? '',
     release: game.release_date ?? '', groups: game.groups.map((g) => g.name).join(', '),
+    testers: isTesting(game.testers_wanted_at) ? 'yes' : '', testNote: game.test_note, testUrl: game.test_url ?? '',
   };
 }
 

@@ -25,9 +25,11 @@
     <button class="nav menu" id="menu" type="button" aria-expanded="false" aria-controls="main-menu"><%- icon('list') %>Menu</button>
     <nav id="main-menu" aria-label="Main">
       <a class="nav" href="/games">All games</a>
+      <a class="nav" href="/testers">Testers wanted</a>
       <a class="nav" href="/groups">Groups</a>
       <a class="nav" href="/shelf">My shelf<%= user && savedCount ? ` (${savedCount})` : '' %></a>
       <% if (user) { %>
+        <% if (newAnswers) { %><a class="nav" href="/tested"><%= newAnswers === 1 ? '1 new answer' : `${newAnswers} new answers` %></a><% } %>
         <% if (user.role === 'admin') { %><a class="nav" href="/admin">Admin<%= todo ? ` (${todo})` : '' %></a><% } %>
         <a class="nav me" href="/account" title="Your account"><%= user.name %></a>
       <% } else { %>

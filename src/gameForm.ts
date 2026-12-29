@@ -10,16 +10,17 @@ export interface GameInput {
   platforms: Platform[]; price: Price | null; status: Status | null; session: Session | null;
   engine: string | null; language: string | null; releaseDate: string | null;
   groups: GroupInput[];
+  testers: { note: string; url: string | null } | null; // null = not looking for testers
 }
 
 /** What the form shows: exactly what was typed. */
 export interface GameForm {
   title: string; summary: string; about: string; genre: string; url: string; url2: string; video: string; platforms: string[];
-  price: string; status: string; session: string; engine: string; language: string; release: string; groups: string;
+  price: string; status: string; session: string; engine: string; language: string; release: string; groups: string; testers: string; testNote: string; testUrl: string;
 }
 export type Errors = Partial<Record<keyof GameForm | 'pictures' | 'own', string>>;
 
-export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', groups: '' };
+export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', groups: '', testers: '', testNote: '', testUrl: '' };
 export const MAX_GROUPS = 5;
 
 export function parseLink(input: string): { store: Store; url: string } | null {
@@ -71,6 +72,7 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
     platforms: [body.platforms].flat().filter((p): p is string => typeof p === 'string'),
     price: line(body.price), status: line(body.status), session: line(body.session), engine: line(body.engine), language: line(body.language),
     release: line(body.release), groups: block(body.groups),
+    testers: line(body.testers), testNote: line(body.testNote), testUrl: line(body.testUrl),
   };
   const errors: Errors = {};
   if (!form.title) errors.title = 'Write the name of your game.';
@@ -90,6 +92,9 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
   if (first && second && first.url === second.url) errors.url2 = 'This is the same address as the first one.';
   const video = form.video ? parseVideo(form.video) : null;
   if (form.video && !video) errors.video = 'Enter the address of one video on YouTube, starting with https://';
+  const testLink = form.testers && form.testUrl ? parseLink(form.testUrl) : null;
+  if (form.testers && form.testUrl && !testLink) errors.testUrl = 'Enter the full address, starting with https://';
+  if (form.testers && form.testNote.length > 200) errors.testNote = 'Keep it under 200 characters.';
   const groups = parseGroups(form.groups);
   if (typeof groups === 'string') errors.groups = groups;
 
@@ -102,6 +107,7 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
       price: choice(PRICES, form.price), status: choice(STATUSES, form.status), session: choice(SESSIONS, form.session),
       engine: form.engine || null, language: form.language || null, releaseDate: form.release || null,
       groups: typeof groups === 'string' ? [] : groups,
+      testers: form.testers ? { note: form.testNote, url: testLink?.url ?? null } : null,
     },
   };
 }

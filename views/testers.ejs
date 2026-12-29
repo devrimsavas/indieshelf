@@ -1,0 +1,28 @@
+<%- include('partials/top') %>
+<div class="wrap page">
+  <div class="head"><div><h1>Testers wanted</h1><p><%= games.length ? "The people who made these games need someone to try them. Pick one, play it, and tell them how it went. You don't need an account." : 'Making a game and need someone to try it? This is where people find it, play it, and tell you how it went.' %></p></div></div>
+  <% if (games.length) { %>
+  <div class="testing">
+    <% games.forEach((g) => { const link = `/games/${encodeURIComponent(g.slug)}`; %><article>
+      <a class="cover" href="<%= link %>" tabindex="-1" aria-hidden="true"><% if (g.picture) { %><img src="/pictures/<%= g.picture %>-small.webp" alt="" loading="lazy"><% } else { %><span class="no-picture">Picture waiting for review</span><% } %></a>
+      <div>
+        <h2><a href="<%= link %>"><%= g.title %></a></h2><a class="by" href="/games?creator=<%= encodeURIComponent(g.creator_slug) %>"><%= g.creator %></a>
+        <p><%= g.summary %></p>
+        <% if (g.test_note) { %><p class="ask"><%= g.test_note %></p><% } %>
+        <div class="tags"><span><%= g.genre %></span><% if (g.platforms.length) { %><span><%= g.platforms.map((p) => PLATFORMS[p]).join(', ') %></span><% } %></div>
+      </div>
+      <a class="button go" href="<%= link %>/test" aria-label="Test <%= g.title %>"><%- icon('check') %>Test this game</a>
+    </article><% }) %>
+  </div>
+  <% } %>
+  <div class="how">
+    <div><h2>Do you need testers for your game?</h2>
+      <ol><li>Add your game, or open one you already added.</li><li>Tick "I'm looking for testers".</li><li>It is on this page for <%= days %> days.</li><li>The answers wait for you under "My tested games". Only you can read them.</li></ol>
+      <a class="button" href="<%= user ? '/shelf' : '/add' %>"><%- icon('plus') %><%= user ? 'Pick one of my games' : 'Add your game' %></a></div>
+    <div><h2>What testers are asked</h2>
+      <ul><% questions.forEach((q) => { %><li><%= q.text %></li><% }) %><li>And room for a free comment</li></ul>
+      <p>This list grows with your help. What would you want to ask your testers?</p>
+      <a class="button" href="/feedback"><%- icon('chat') %>Suggest a question</a></div>
+  </div>
+</div>
+<%- include('partials/bottom') %>

@@ -12,12 +12,14 @@ import { gameRoutes } from './routes/games.js';
 import { groupRoutes } from './routes/groups.js';
 import { pageRoutes } from './routes/pages.js';
 import { loadUser, sameOrigin } from './session.js';
+import { testerRoutes } from './routes/testers.js';
+import { newAnswers } from './testing.js';
 import { niceDate } from './text.js';
 
 const path = (relative: string): string => fileURLToPath(new URL(`../${relative}`, import.meta.url));
 
-// Not counted: the admin's own pages, and the sign-in link and account pages, which are nobody else's business.
-const PRIVATE_PAGE = /^\/(admin|account|login\/verify)(\/|$)/i;
+// Not counted: the admin's own pages, and the sign-in link, account and test answer pages, which are nobody else's business.
+const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify)(\/|$)/i;
 
 export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore): Express {
   const app = express();
@@ -51,6 +53,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(loadUser(db));
   app.use((req, res, next) => {
     res.locals.savedCount = req.user ? db.prepare('SELECT count(*) FROM saved_games sg JOIN public_games g ON g.id = sg.game_id WHERE sg.user_id = ?').pluck().get(req.user.id) : 0;
+    res.locals.newAnswers = req.user ? newAnswers(db, req.user.id) : 0;
     res.locals.visitCounter = req.user?.role === 'admin' || PRIVATE_PAGE.test(req.path) ? '' : config.visitCounter;
     if (req.user?.role === 'admin') {
       const todo = adminTodo(db);
@@ -62,6 +65,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 
   app.use(gameRoutes(db, config, pictures));
+  app.use(testerRoutes(db));
   app.use(accountRoutes(db, config, sendMail, pictures));
   app.use(groupRoutes(db, config, pictures));
   app.use(pageRoutes(db));

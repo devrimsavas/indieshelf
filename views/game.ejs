@@ -17,6 +17,7 @@
       <div><h1><%= g.title %></h1><a class="by" href="/games?creator=<%= encodeURIComponent(g.creator_slug) %>"><%= g.creator %></a></div>
       <p class="lead"><%= g.summary %></p>
       <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%- icon("visit") %><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
+      <% if (testing) { %><div class="wants"><h2>Testers wanted</h2><% if (g.test_note) { %><p><%= g.test_note %></p><% } %><a class="button wide" href="/games/<%= encodeURIComponent(g.slug) %>/test"><%- icon("check") %>Test this game</a></div><% } %>
       <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
       <dl>
         <% [['Genre', g.genre], ['Plays on', g.platforms.map((p) => PLATFORMS[p]).join(', ')], ['Price', PRICES[g.price_type]], ['One session', SESSIONS[g.session_length]], ['Status', STATUSES[g.dev_status]], ['Released', g.release_date && niceDate(g.release_date)], ['Engine', g.engine], ['Language', g.language], ['Added', niceDate(g.created_at)]].filter(([, v]) => v).forEach(([k, v]) => { %><dt><%= k %></dt><dd><%= v %></dd><% }) %>

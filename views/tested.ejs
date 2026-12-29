@@ -1,0 +1,18 @@
+<%- include('partials/top') %>
+<div class="wrap page">
+  <div class="head"><div><h1>My tested games</h1><p>What testers wrote about your games. Only you can see this page.</p></div></div>
+  <% if (notice) { %><p class="alert" role="status"><%= notice %></p><% } %>
+  <% if (!games.length) { %><div class="empty"><p>Open one of your games, press "Change it" and tick "I'm looking for testers". What they write shows up here.</p><a class="button" href="/shelf">Go to my games<%- icon('arrow') %></a></div><% } %>
+  <% games.forEach((g) => { const link = encodeURIComponent(g.slug); %>
+  <section>
+    <div class="head"><div><h2><a href="/games/<%= link %>"><%= g.title %></a></h2><p><%= !g.answers.length ? 'No answers yet' : g.answers.length === 1 ? '1 answer' : `${g.answers.length} answers` %>. <%= g.testing ? `Looking for testers until ${niceDate(g.until)}.` : 'Not looking for testers now.' %></p></div>
+      <div class="row"><form method="post" action="/tested/games/<%= link %>/on"><button class="button"><%= g.testing ? "Start the 30 days again" : 'Look for testers again' %></button></form><% if (g.testing) { %><form method="post" action="/tested/games/<%= link %>/off"><button class="button">Stop looking</button></form><% } %></div></div>
+    <% g.answers.forEach((a) => { %><article class="answer">
+      <p class="from"><% if (!a.read_at) { %><span class="new">New</span><% } %><%= a.name || 'A tester' %>, <%= niceDate(a.created_at) %></p>
+      <dl><% a.answers.forEach(([q, x]) => { %><dt><%= q %></dt><dd><%= x %></dd><% }) %><% if (a.comment) { %><dt>Comment</dt><dd><%= a.comment %></dd><% } %></dl>
+      <div class="row"><form method="post" action="/tested/answers/<%= a.id %>/delete"><button class="button"><%- icon('trash') %>Delete</button></form><form method="post" action="/tested/answers/<%= a.id %>/report"><button class="button">Rude or spam? Send it to the admin</button></form></div>
+    </article><% }) %>
+  </section>
+  <% }) %>
+</div>
+<%- include('partials/bottom') %>
