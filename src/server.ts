@@ -16,8 +16,12 @@ import { niceDate } from './text.js';
 
 const path = (relative: string): string => fileURLToPath(new URL(`../${relative}`, import.meta.url));
 
+// Not counted: the admin's own pages, and the sign-in link and account pages, which are nobody else's business.
+const PRIVATE_PAGE = /^\/(admin|account|login\/verify)(\/|$)/i;
+
 export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore): Express {
   const app = express();
+  const counterOrigin = config.visitCounter ? ` ${new URL(config.visitCounter).origin}` : '';
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
   app.set('views', path('views'));
@@ -34,7 +38,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
 
   app.use((_req, res, next) => {
     res.set({
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      'Content-Security-Policy': `default-src 'self'; connect-src 'self'${counterOrigin}; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
       'Referrer-Policy': 'same-origin',
       'X-Content-Type-Options': 'nosniff',
     });
@@ -47,6 +51,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(loadUser(db));
   app.use((req, res, next) => {
     res.locals.savedCount = req.user ? db.prepare('SELECT count(*) FROM saved_games sg JOIN public_games g ON g.id = sg.game_id WHERE sg.user_id = ?').pluck().get(req.user.id) : 0;
+    res.locals.visitCounter = req.user?.role === 'admin' || PRIVATE_PAGE.test(req.path) ? '' : config.visitCounter;
     if (req.user?.role === 'admin') {
       const todo = adminTodo(db);
       res.locals.todo = todo.pictures + todo.reports + todo.groups + todo.feedback;

@@ -208,3 +208,16 @@ it('has no admin password unless one is set, and refuses a short one', async (t)
   assert.equal((await s.visitor().post('/admin/login', { email: 'boss@example.com', password: '' })).status, 401);
   assert.throws(() => loadConfig({ ADMIN_PASSWORD: 'short' }), /ADMIN_PASSWORD/);
 });
+
+it('counts visits only where a counter is set, and never for the admin or on private pages', async (t) => {
+  const site = await startSite(t, { GOATCOUNTER_URL: 'https://name.goatcounter.com/count' });
+  const [guest, admin] = [site.visitor(), site.visitor()];
+  await admin.signIn('boss@example.com', 'the_boss');
+  const counted = async (who: typeof guest, page: string) => (await who.get(page)).body.includes('/assets/visits.js');
+  assert.ok(await counted(guest, '/'));
+  assert.ok(!await counted(admin, '/'));
+  for (const page of ['/admin', '/login/verify?token=x']) assert.ok(!await counted(guest, page), page);
+  assert.match((await guest.get('/')).headers.get('content-security-policy')!, /connect-src 'self' https:\/\/name\.goatcounter\.com;/);
+  const uncounted = await startSite(t);
+  assert.ok(!(await uncounted.visitor().get('/')).body.includes('/assets/visits.js'));
+});

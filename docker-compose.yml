@@ -14,6 +14,7 @@ services:
       DATA_DIR: /data
       PORT: "3100"
       APP_URL: https://indieshelf.no
+      GOATCOUNTER_URL: https://indieshelf.goatcounter.com/count
       TRUST_PROXY: "1"          # the tunnel, so rate limits count visitors and not the tunnel
     volumes:
       - indieshelf-data:/data   # the database and the pictures

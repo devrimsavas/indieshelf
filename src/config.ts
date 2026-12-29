@@ -13,6 +13,8 @@ export interface Config {
   trustProxy: number;
   resendApiKey: string;
   mailFrom: string;
+  /** Where visits are counted, e.g. https://name.goatcounter.com/count. Empty = nothing is counted. */
+  visitCounter: string;
 }
 
 /** Reads settings from the environment, so nothing else touches process.env. */
@@ -31,6 +33,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy,
     resendApiKey: env.RESEND_API_KEY || '',
     mailFrom: env.MAIL_FROM || 'Indie Shelf <onboarding@resend.dev>',
+    visitCounter: env.GOATCOUNTER_URL ? new URL(env.GOATCOUNTER_URL).href : '',
   };
   // Without a key the sign-in links are printed to the log. That must never happen on the live site.
   if (env.NODE_ENV === 'production' && !config.resendApiKey) throw new Error('RESEND_API_KEY is required in production');
