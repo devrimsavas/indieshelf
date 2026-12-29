@@ -66,7 +66,8 @@
         <label>Price<%- select('price', 'Not set', Object.entries(PRICES), form.price) %></label>
         <label>Status<%- select('status', 'Not set', Object.entries(STATUSES), form.status) %></label>
         <label>Release date<input type="date" name="release" value="<%= form.release %>"></label>
-        <label>Engine<input name="engine" maxlength="60" placeholder="Godot, Unity, none..." value="<%= form.engine %>"></label>
+        <label>Engine<input name="engine" list="known-engines" autocomplete="off" maxlength="60" placeholder="Pick one or type your own" value="<%= form.engine %>"></label>
+        <datalist id="known-engines"><% engines.forEach((e) => { %><option value="<%= e %>"></option><% }) %></datalist>
         <label>Programming language<input name="language" maxlength="60" placeholder="C#, TypeScript..." value="<%= form.language %>"></label>
       </div>
       <%- err('release') %><%- err('engine') %><%- err('language') %>

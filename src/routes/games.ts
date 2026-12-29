@@ -130,7 +130,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const showForm = (res: Response, status: number, data: { form: GameForm; errors?: Errors; game?: GamePage; notice?: string }): void => {
     res.status(status).render('game-form', {
       title: data.game ? 'Change your game' : 'Add your game', errors: {}, game: null, notice: '', ...data,
-      genres: genres(db), knownGroups: allGroups(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS,
+      genres: genres(db), knownGroups: allGroups(db), engines: engines(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS,
     });
   };
 

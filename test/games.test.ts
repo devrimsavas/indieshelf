@@ -247,3 +247,13 @@ it('takes one YouTube video, and nothing else, as the video', async (t) => {
   assert.equal((await s.owner.post(`${page}/edit`, { ...change, video: '' })).status, 303);
   assert.ok(!(await s.guest.get(page)).body.includes('Watch the video'));
 });
+
+it('offers the well-known engines, and finds a game whatever version of the engine it names', async (t) => {
+  const s = await siteWith(t);
+  await s.add({ title: 'Lantern Row', engine: 'godot 4.3' });
+  await s.add({ title: 'Owl Post', engine: 'Homemade Thing' });
+  const page = (await s.guest.get('/games?engine=Godot')).body;
+  assert.ok(page.includes('Lantern Row') && !page.includes('Owl Post'));
+  for (const engine of ['Unity', 'Godot', 'Homemade Thing']) assert.ok(page.includes(`>${engine}</option>`) || page.includes(`>${engine.replace(/ /g, '&#32;')}</option>`), engine);
+  assert.ok(!page.includes('godot 4.3</option>'));
+});

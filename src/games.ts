@@ -2,7 +2,7 @@
 import type { DB } from './db.js';
 import type { GameForm, GameInput } from './gameForm.js';
 import { findOrAddGroup } from './groups.js';
-import type { Sort } from './labels.js';
+import { ENGINES, type Sort } from './labels.js';
 import type { Picture } from './pictures.js';
 import { isTesting, setTesting, testingSince } from './testing.js';
 import { fold, slugify } from './text.js';
@@ -39,7 +39,13 @@ function cards(db: DB, sql: string, params: Record<string, unknown>): GameCard[]
 }
 
 export const genres = (db: DB) => db.prepare('SELECT id, slug, name FROM genres ORDER BY name').all() as { id: number; slug: string; name: string }[];
-export const engines = (db: DB) => db.prepare("SELECT DISTINCT engine FROM public_games WHERE engine <> '' ORDER BY engine COLLATE NOCASE").pluck().all() as string[];
+/** The well-known engines, and any other one that a game on the shelf uses. "Godot 4.3" counts as Godot. */
+export function engines(db: DB): string[] {
+  const used = db.prepare("SELECT DISTINCT engine FROM public_games WHERE engine <> ''").pluck().all() as string[];
+  const all = new Map(ENGINES.map((e) => [fold(e), e]));
+  for (const e of used) if (!ENGINES.some((known) => fold(e) === fold(known) || fold(e).startsWith(`${fold(known)} `)) && !all.has(fold(e))) all.set(fold(e), e);
+  return [...all.values()].sort((a, b) => a.localeCompare(b, 'en'));
+}
 
 export const randomGames = (db: DB, viewer: number, limit = 12) => cards(db, `${PUBLIC_CARD} ORDER BY random() LIMIT @limit`, { viewer, limit });
 export const recentGames = (db: DB, viewer: number, limit = 50) => cards(db, `${PUBLIC_CARD} ORDER BY g.created_at DESC, g.id DESC LIMIT @limit`, { viewer, limit });
@@ -60,7 +66,7 @@ export function searchGames(db: DB, viewer: number, f: Filters, sort: Sort, page
   add(f.store, 'store', 'EXISTS (SELECT 1 FROM game_links WHERE game_id = g.id AND store = @store)');
   add(f.status, 'status', 'g.dev_status = @status');
   add(f.session, 'session', 'g.session_length = @session');
-  add(f.engine, 'engine', 'g.engine = @engine COLLATE NOCASE');
+  add(f.engine && fold(f.engine), 'engine', "(fold(g.engine) = @engine OR substr(fold(g.engine), 1, length(@engine) + 1) = @engine || ' ')");
   add(f.creator, 'creator', 'u.slug = @creator');
   add(f.group, 'group', 'EXISTS (SELECT 1 FROM game_groups gg JOIN social_groups s ON s.id = gg.group_id WHERE gg.game_id = g.id AND s.slug = @group)');
   add(f.since, 'since', 'g.created_at >= @since');
