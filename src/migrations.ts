@@ -229,4 +229,8 @@ export const migrations: string[] = [
   ) WITHOUT ROWID;
   CREATE INDEX login_requests_asked ON login_requests (asked_at);
   `,
+  `
+  -- A link to a video on YouTube. Only a link: the site itself loads nothing from YouTube.
+  ALTER TABLE games ADD COLUMN video TEXT CHECK (video LIKE 'https://www.youtube.com/watch?v=%');
+  `,
 ];

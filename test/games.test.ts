@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { it, type TestContext } from 'node:test';
 import sharp from 'sharp';
-import { parseGroups, parseLink } from '../src/gameForm.js';
+import { parseGroups, parseLink, parseVideo } from '../src/gameForm.js';
 import { startSite, type Visitor } from './helpers.js';
 
 const picture = (color = '#1a2be0', width = 640) => sharp({ create: { width, height: 480, channels: 3, background: color } }).png().toBuffer();
@@ -231,4 +231,19 @@ it('gives the front page a picture for shared links', async (t) => {
   const s = await siteWith(t);
   assert.match((await s.guest.get('/')).body, /og:image" content="http:\/\/localhost:3100\/assets\/share\.jpg"/);
   assert.equal((await s.guest.get('/assets/share.jpg')).status, 200);
+});
+
+it('takes one YouTube video, and nothing else, as the video', async (t) => {
+  const video = 'https://www.youtube.com/watch?v=abc_DEF-123';
+  for (const same of [video, 'https://youtu.be/abc_DEF-123?si=track', 'https://m.youtube.com/watch?v=abc_DEF-123&t=5s', 'https://www.youtube.com/shorts/abc_DEF-123']) assert.equal(parseVideo(same), video);
+  for (const bad of ['https://www.youtube.com/@someone', 'https://youtube.com.evil.example/watch?v=abc_DEF-123', 'https://vimeo.com/12345678901', 'javascript:alert(1)']) assert.equal(parseVideo(bad), null);
+
+  const s = await siteWith(t);
+  const page = await s.add({ video: 'https://youtu.be/abc_DEF-123?si=track' });
+  assert.ok((await s.guest.get(page)).body.includes(`href="${video}"`));
+  assert.ok((await s.owner.get(`${page}/edit`)).body.includes(`value="${video}"`));
+  const change = { title: 'Tin Harbor', url: 'https://mudlark.itch.io/tin-harbor', genre: '1', summary: 'Run a tiny port.' };
+  assert.match((await s.owner.post(`${page}/edit`, { ...change, video: 'https://vimeo.com/1' })).body, /one video on YouTube/);
+  assert.equal((await s.owner.post(`${page}/edit`, { ...change, video: '' })).status, 303);
+  assert.ok(!(await s.guest.get(page)).body.includes('Watch the video'));
 });

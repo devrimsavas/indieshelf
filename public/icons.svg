@@ -19,6 +19,7 @@
 <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="chat" viewBox="0 0 24 24" ><path d="M3 4h18v13H11l-5 4v-4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="group" viewBox="0 0 24 24" ><circle cx="8.500" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.500 21c0-5 3-7 7-7s7 2 7 7M15.500 4.300a4 4 0 0 1 0 7.400M18.500 14.500c2.500.8 4 3 4 6.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
 <symbol id="visit" viewBox="0 0 24 24" ><path d="M10 4H4v16h16v-6M14 3h7v7M21 3L11 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="edit" viewBox="0 0 24 24" ><path d="M4 20l1-5L16.500 3.500l4 4L9 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="mail" viewBox="0 0 24 24" ><path d="M2.500 5h19v14h-19zM3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>

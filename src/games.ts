@@ -15,7 +15,7 @@ export interface Shot { id: number; file: string; width: number; height: number;
 export interface Filters { q?: string; genre?: string; platform?: string; price?: string; store?: string; status?: string; engine?: string; creator?: string; group?: string; since?: string }
 export interface GameRow {
   id: number; user_id: number; genre_id: number; slug: string; title: string; summary: string; about: string; dev_status: string | null; price_type: string | null;
-  engine: string | null; language: string | null; release_date: string | null; created_at: string; hidden_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
+  engine: string | null; language: string | null; release_date: string | null; video: string | null; created_at: string; hidden_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
 }
 
 export const PER_PAGE = 24;
@@ -112,8 +112,8 @@ function freeSlug(db: DB, title: string): string {
 export function createGame(db: DB, userId: number, game: GameInput, pictures: Picture[]): string {
   return db.transaction(() => {
     const slug = freeSlug(db, game.title);
-    const id = db.prepare(`INSERT INTO games (user_id, genre_id, slug, title, summary, about, dev_status, price_type, engine, language, release_date, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, game.genreId, slug, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, now(), now()).lastInsertRowid;
+    const id = db.prepare(`INSERT INTO games (user_id, genre_id, slug, title, summary, about, dev_status, price_type, engine, language, release_date, video, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, game.genreId, slug, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, game.video ?? null, now(), now()).lastInsertRowid;
     writeDetails(db, id, game);
     pictures.forEach((p) => addPicture(db, Number(id), p));
     return slug;
@@ -123,8 +123,8 @@ export function createGame(db: DB, userId: number, game: GameInput, pictures: Pi
 /** The address of the game stays the same, so links that people shared keep working. */
 export function updateGame(db: DB, id: number, game: GameInput): void {
   db.transaction(() => {
-    db.prepare(`UPDATE games SET genre_id = ?, title = ?, summary = ?, about = ?, dev_status = ?, price_type = ?, engine = ?, language = ?, release_date = ?, updated_at = ? WHERE id = ?`)
-      .run(game.genreId, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, now(), id);
+    db.prepare(`UPDATE games SET genre_id = ?, title = ?, summary = ?, about = ?, dev_status = ?, price_type = ?, engine = ?, language = ?, release_date = ?, video = ?, updated_at = ? WHERE id = ?`)
+      .run(game.genreId, game.title, game.summary, game.about, game.status, game.price, game.engine, game.language, game.releaseDate, game.video, now(), id);
     writeDetails(db, id, game);
   })();
 }
@@ -154,7 +154,7 @@ export function removePicture(db: DB, id: number): string[] {
 
 export function toForm(game: GamePage): GameForm {
   return {
-    title: game.title, summary: game.summary, about: game.about, genre: String(game.genre_id), url: game.links[0]?.url ?? '', url2: game.links[1]?.url ?? '',
+    title: game.title, summary: game.summary, about: game.about, genre: String(game.genre_id), url: game.links[0]?.url ?? '', url2: game.links[1]?.url ?? '', video: game.video ?? '',
     platforms: game.platforms, price: game.price_type ?? '', status: game.dev_status ?? '', engine: game.engine ?? '', language: game.language ?? '',
     release: game.release_date ?? '', groups: game.groups.map((g) => g.name).join(', '),
   };

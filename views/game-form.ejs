@@ -37,6 +37,7 @@
     </div>
     <div class="field"><label>Where can people find it?<input name="url" type="url" maxlength="500" required placeholder="https://" value="<%= form.url %>"></label><p class="help">itch.io, Steam, Google Play, GitHub or your own site.</p><%- err('url') %></div>
     <div class="field"><label>Second link (optional)<input name="url2" type="url" maxlength="500" placeholder="https://" value="<%= form.url2 %>"></label><%- err('url2') %></div>
+    <div class="field"><label>Video on YouTube (optional)<input name="video" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=..." value="<%= form.video %>"></label><%- err('video') %></div>
     </section>
     <% if (!game) { %>
     <section class="part"><h2>Pictures</h2>
