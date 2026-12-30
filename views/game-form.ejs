@@ -35,7 +35,12 @@
     <div class="field"><label>Game name<input name="title" maxlength="100" required value="<%= form.title %>"></label><%- err('title') %></div>
     <div class="field"><label>Genre<%- select('genre', 'Choose a genre', genres.map((g) => [g.id, g.name]), form.genre).replace('<select', '<select required') %></label><%- err('genre') %></div>
     </div>
-    <div class="field"><label>Where can people find it?<input name="url" type="url" maxlength="500" required placeholder="https://" value="<%= form.url %>"></label><p class="help">itch.io, Steam, Google Play, GitHub or your own site.</p><%- err('url') %></div>
+    <div class="field"><label>How far is it?<%- select('status', 'Not set', Object.entries(STATUSES), form.status).replace('<select', '<select data-stage') %></label><p class="help">A game in development has its own page on the site, and does not need a link yet.</p></div>
+    <div class="field making"><fieldset><legend>When should it come out? (optional)</legend><div class="when">
+      <%- select('planMonth', 'Month', MONTHS.map((m, i) => [String(i + 1).padStart(2, '0'), m]), form.planMonth).replace('<select', '<select aria-label="Month"') %>
+      <%- select('planYear', 'Year', Array.from({ length: planYears + 1 }, (_, i) => new Date().getFullYear() + i).map((y) => [y, y]), form.planYear).replace('<select', '<select aria-label="Year"') %>
+      </div><p class="help">A plan, not a promise. Only a year is fine too. Leave it empty if you don't know yet.</p><%- err('planYear') %></fieldset></div>
+    <div class="field"><label>Where can people find it?<input name="url" type="url" maxlength="500" placeholder="https://" value="<%= form.url %>" data-link></label><p class="help">itch.io, Steam, Google Play, GitHub or your own site.<span class="making"> Nothing online yet? Leave it empty and add it later.</span></p><%- err('url') %></div>
     <div class="field"><label>Second link (optional)<input name="url2" type="url" maxlength="500" placeholder="https://" value="<%= form.url2 %>"></label><%- err('url2') %></div>
     <div class="field"><label>Video on YouTube (optional)<input name="video" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=..." value="<%= form.video %>"></label><%- err('video') %></div>
     </section>
@@ -59,13 +64,18 @@
     <div class="field extra"><label>What should they look at? (optional)<input name="testNote" maxlength="200" placeholder="For example: is level 3 too hard?" value="<%= form.testNote %>"></label><%- err('testNote') %></div>
     <div class="field extra"><label>Link for testers (optional)<input name="testUrl" type="url" maxlength="500" placeholder="https://" value="<%= form.testUrl %>"></label><p class="help">Only if they need another link than the one above, such as TestFlight, a Google Play test or a Discord server.</p><%- err('testUrl') %></div>
     </section>
+    <section class="part rights-part" data-rights data-year="<%= (game?.release_date ?? game?.created_at ?? new Date().toISOString()).slice(0, 4) %>" data-name="<%= game?.creator ?? user?.name ?? 'Your name' %>"><h2>Your rights</h2>
+    <p class="help">The game is yours from the moment you make it. Adding it here changes nothing about that. <a href="/protect-your-game" target="_blank">How to protect your game</a></p>
+    <fieldset><legend>What may others do with it?</legend><div class="radios"><% Object.entries(RIGHTS).forEach(([k, l]) => { %><label class="check"><input type="radio" name="rights" value="<%= k %>"<%= form.rights === k ? ' checked' : '' %>><%= l %></label><% }) %></div><p class="help">Not sure? "All rights reserved" is right for most games: nobody may copy or change it without asking you.</p></fieldset>
+    <div class="field"><label>Who owns it? (optional)<input name="rightsHolder" maxlength="80" placeholder="Your real name or your studio" value="<%= form.rightsHolder %>"></label><p class="help">Shown in the copyright line. Empty means your nickname.</p><%- err('rightsHolder') %></div>
+    <div class="line-out" hidden><span><small>Your copyright line. Put it in the game too, on the title screen or in the credits.</small><output></output></span><button class="button" type="button"><%- icon('check') %>Copy</button></div>
+    </section>
     <details class="more"<%= game || errors.release || errors.engine || errors.language ? ' open' : '' %>>
       <summary>More details (optional)</summary>
       <fieldset><legend>Plays on</legend><div class="row"><% Object.entries(PLATFORMS).forEach(([k, l]) => { %><label class="check"><input type="checkbox" name="platforms" value="<%= k %>"<%= form.platforms.includes(k) ? ' checked' : '' %>><%= l %></label><% }) %></div></fieldset>
       <div class="fields">
         <label>Price<%- select('price', 'Not set', Object.entries(PRICES), form.price) %></label>
-        <label>Status<%- select('status', 'Not set', Object.entries(STATUSES), form.status) %></label>
-        <label>Release date<input type="date" name="release" value="<%= form.release %>"></label>
+        <label class="made">Release date<input type="date" name="release" value="<%= form.release %>"></label>
         <label>Engine<input name="engine" list="known-engines" autocomplete="off" maxlength="60" placeholder="Pick one or type your own" value="<%= form.engine %>"></label>
         <datalist id="known-engines"><% engines.forEach((e) => { %><option value="<%= e %>"></option><% }) %></datalist>
         <label>Programming language<input name="language" maxlength="60" placeholder="C#, TypeScript..." value="<%= form.language %>"></label>

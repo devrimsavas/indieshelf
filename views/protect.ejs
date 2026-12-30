@@ -1,0 +1,75 @@
+<%- include('partials/top') %>
+<% const out = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`; %>
+<div class="wrap guide prose">
+  <h1>How to protect the rights to your game</h1>
+  <p class="lead">A short guide for people who make games on their own or in a small team.</p>
+  <p class="empty">You own your game from the moment you make it. In most countries you do not have to register, pay or ask anyone.</p>
+
+  <h2>1. What is protected</h2>
+  <div class="how">
+    <div><h3>Yours</h3><ul><li>The code you wrote</li><li>Drawings, models and animations</li><li>Music, sounds and voices</li><li>Story, dialogue and other text</li></ul></div>
+    <div><h3>Not covered by copyright</h3><ul><li>The idea of the game</li><li>Its rules and how it plays</li><li>Its name. A name can be a trademark, which is something else</li></ul></div>
+  </div>
+  <p>So someone may make another game about a doctor in a medieval town. They may not take your pictures, your code or your texts for it.</p>
+
+  <h2>2. What to do today</h2>
+  <ol>
+    <li><strong>Write a copyright line.</strong> Put it on the title screen, in the credits and on every page where you offer the game. It is not required in most countries, but it tells everyone who to ask.
+      <span class="sample">© 2026 Your name. All rights reserved.</span>
+      When you add a game here you get this line ready to copy, and it is shown on the game's page.</li>
+    <li><strong>Keep your work files.</strong> Sketches, project files, sound projects and old versions show how the game grew. If you use Git, the history does this for you.</li>
+    <li><strong>Keep dates.</strong> Save the emails and pages that show when you published. The page of your game here says since when it is listed. That is a trace, not an official record.</li>
+    <li><strong>Write down who made what.</strong> If a friend draws or composes for you, agree in writing who owns it and what you may do with it. An email is better than nothing.</li>
+  </ol>
+
+  <h2>3. Things you did not make yourself</h2>
+  <p>Fonts, music, pictures and code from others come with rules. Read the license before you use them, save a copy of it, and name the people where it asks you to. "Free to download" does not mean "free to use in a game". This also goes for a remake of an old game: the original most likely still belongs to someone.</p>
+
+  <h2>4. Want others to use your work?</h2>
+  <p>You can allow it and still be the owner. For code, <%- out('https://choosealicense.com/', 'choosealicense.com') %> explains the open source licenses in plain words. For pictures, music and text, look at <%- out('https://creativecommons.org/share-your-work/cclicenses/', 'Creative Commons') %>. Code without any license is not open source: nobody may use it without asking.</p>
+
+  <h2>5. Someone copied your game</h2>
+  <ol>
+    <li><strong>Save proof first.</strong> Take pictures of the page with the address and the date in view. Download what you can. It may be gone tomorrow.</li>
+    <li><strong>Write to the person</strong> if you can reach them. Sometimes it is a mistake.</li>
+    <li><strong>Report it to the site or store.</strong> They have a form for this. Only the owner, or someone who acts for the owner, can send it.</li>
+  </ol>
+  <ul class="stores">
+    <li><%- out('https://steamcommunity.com/dmca/create/', 'Steam') %><span>Notice of copyright infringement</span></li>
+    <li><%- out('https://itch.io/docs/legal/terms#6-digital-millennium-copyright-act', 'itch.io') %><span>What the notice must say, and where to send it</span></li>
+    <li><%- out('https://support.google.com/legal/answer/3110420', 'Google Play') %><span>Report content for legal reasons</span></li>
+    <li><%- out('https://www.apple.com/legal/intellectual-property/dispute-forms/app-store', 'App Store') %><span>App Store content dispute</span></li>
+    <li><%- out('https://docs.github.com/en/site-policy/content-removal-policies/guide-to-submitting-a-dmca-takedown-notice', 'GitHub') %><span>Guide to a takedown notice</span></li>
+    <li><%- out('https://www.meta.com/help/policies/2202628709913826/', 'Facebook and Instagram') %><span>Copyright forms for both</span></li>
+  </ul>
+  <p>For a site without a form, look for a contact address and send this:</p>
+  <div class="sample letter">Subject: Copyright infringement of [name of your game]
+
+I am the author and owner of the game [name], published on [date] at [address].
+
+Your site offers a copy of it without my permission at this address: [address of the copy]
+
+These parts are mine: [the whole game / the pictures / the music / the code]
+
+Please remove it. I believe in good faith that this use is not allowed by me or by the law. What I write here is correct, and I am the owner of the copyright.
+
+[Your full name]
+[Your email address]</div>
+  <p>Only write what is true. A false report can cost you money, and your name may be shown to the other side.</p>
+  <p>Is the copy on Indie Shelf? Open its page and choose <strong>Report this listing</strong>. The admin looks at it and can take it down.</p>
+
+  <h2>6. Should you register?</h2>
+  <p>For most small games it is not needed. Some countries have an office where you can do it if you want to. In the United States you have to register a work from there before you can go to court over it, and it can bring you more money if you win. Sending a copy to yourself by post does not replace that.</p>
+
+  <h2>Where this comes from</h2>
+  <ul>
+    <li><%- out('https://www.wipo.int/en/web/copyright/faq-copyright', 'WIPO: questions about copyright') %></li>
+    <li><%- out('https://www.wipo.int/en/web/copyright/activities/video_games', 'WIPO: video games') %></li>
+    <li><%- out('https://www.copyright.gov/register/tx-games.html', 'U.S. Copyright Office: games') %></li>
+    <li><%- out('https://copyright.gov/help/faq/faq-general.html', 'U.S. Copyright Office: general questions') %></li>
+    <li><%- out('https://intellectual-property-helpdesk.ec.europa.eu/copyright_en', 'European IP Helpdesk: copyright') %>, free help for small businesses</li>
+  </ul>
+  <p class="help">This is general information, not legal advice, and laws differ from country to country. If a lot of money is involved, talk to a lawyer where you live. Last checked 30 December 2026.</p>
+  <div class="row"><a class="button go" href="/add"><%- icon('plus') %>Add your game</a><a class="button" href="/feedback"><%- icon('chat') %>Something missing? Tell me</a></div>
+</div>
+<%- include('partials/bottom') %>

@@ -1,4 +1,33 @@
 (() => {
+  // A game that is still being made may not be online yet. The server checks the same.
+  const link = document.querySelector('[data-link]');
+  const stage = document.querySelector('[data-stage]');
+  const need = () => { link.required = stage.value !== 'in_development'; };
+  stage.addEventListener('change', need);
+  need();
+
+  // The copyright line, ready to copy. The server writes the same one on the game's page.
+  const rights = document.querySelector('[data-rights]');
+  const said = { reserved: ' All rights reserved.', open_source: ' Open source, see its license.', creative_commons: ' Creative Commons, see its license.' };
+  const made = document.querySelector('[name=release]');
+  const line = () => {
+    const holder = rights.querySelector('[name=rightsHolder]').value.trim() || rights.dataset.name;
+    const year = /^\d{4}/.exec(made.value)?.[0] ?? rights.dataset.year;
+    rights.querySelector('output').textContent = `© ${year} ${holder}.${said[rights.querySelector('[name=rights]:checked')?.value] ?? ''}`;
+  };
+  rights.addEventListener('input', line);
+  made.addEventListener('input', line);
+  rights.querySelector('.line-out').hidden = false;
+  line();
+  const copy = rights.querySelector('button');
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(rights.querySelector('output').textContent);
+      copy.lastChild.textContent = 'Copied';
+    } catch { getSelection().selectAllChildren(rights.querySelector('output')); } // then it can be copied by hand
+    setTimeout(() => { copy.lastChild.textContent = 'Copy'; }, 2000);
+  });
+
   // Shows the chosen pictures before they are sent.
   const files = document.querySelector('[data-preview]');
   if (files) {

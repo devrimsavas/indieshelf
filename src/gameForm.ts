@@ -1,6 +1,6 @@
 // Reads and checks the "Add your game" form.
 import { groupAddress } from './groups.js';
-import { choice, PLATFORMS, PRICES, SESSIONS, STATUSES, type Platform, type Price, type Session, type Status, type Store } from './labels.js';
+import { choice, PLATFORMS, PRICES, RIGHTS, SESSIONS, STATUSES, type Platform, type Price, type Rights, type Session, type Status, type Store } from './labels.js';
 import { block, fold, line } from './text.js';
 
 export interface GroupInput { name: string; key: string; url: string | null }
@@ -8,7 +8,8 @@ export interface GameInput {
   title: string; summary: string; about: string; genreId: number;
   links: { store: Store; url: string }[]; video: string | null;
   platforms: Platform[]; price: Price | null; status: Status | null; session: Session | null;
-  engine: string | null; language: string | null; releaseDate: string | null;
+  engine: string | null; language: string | null; releaseDate: string | null; planned: string | null;
+  rights: Rights | null; rightsHolder: string | null;
   groups: GroupInput[];
   testers: { note: string; url: string | null } | null; // null = not looking for testers
 }
@@ -16,12 +17,13 @@ export interface GameInput {
 /** What the form shows: exactly what was typed. */
 export interface GameForm {
   title: string; summary: string; about: string; genre: string; url: string; url2: string; video: string; platforms: string[];
-  price: string; status: string; session: string; engine: string; language: string; release: string; groups: string; testers: string; testNote: string; testUrl: string;
+  price: string; status: string; session: string; engine: string; language: string; release: string; planMonth: string; planYear: string; rights: string; rightsHolder: string; groups: string; testers: string; testNote: string; testUrl: string;
 }
 export type Errors = Partial<Record<keyof GameForm | 'pictures' | 'own', string>>;
 
-export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', groups: '', testers: '', testNote: '', testUrl: '' };
+export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', planMonth: '', planYear: '', rights: 'reserved', rightsHolder: '', groups: '', testers: '', testNote: '', testUrl: '' };
 export const MAX_GROUPS = 5;
+export const PLAN_YEARS = 6;
 
 export function parseLink(input: string): { store: Store; url: string } | null {
   const url = URL.parse(input);
@@ -71,7 +73,7 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
     url: line(body.url), url2: line(body.url2), video: line(body.video),
     platforms: [body.platforms].flat().filter((p): p is string => typeof p === 'string'),
     price: line(body.price), status: line(body.status), session: line(body.session), engine: line(body.engine), language: line(body.language),
-    release: line(body.release), groups: block(body.groups),
+    release: line(body.release), planMonth: line(body.planMonth), planYear: line(body.planYear), rights: line(body.rights), rightsHolder: line(body.rightsHolder), groups: block(body.groups),
     testers: line(body.testers), testNote: line(body.testNote), testUrl: line(body.testUrl),
   };
   const errors: Errors = {};
@@ -83,17 +85,28 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
   if (!genreIds.includes(Number(form.genre))) errors.genre = 'Choose a genre.';
   if (form.engine.length > 60) errors.engine = 'Keep it under 60 characters.';
   if (form.language.length > 60) errors.language = 'Keep it under 60 characters.';
+  if (form.rightsHolder.length > 80) errors.rightsHolder = 'Keep it under 80 characters.';
   if (form.release && !isDate(form.release)) errors.release = 'Enter a real date.';
 
-  const first = parseLink(form.url);
+  const platforms = [...new Set(form.platforms.map((p) => choice(PLATFORMS, p)).filter((p) => p !== null))];
+  const status = choice(STATUSES, form.status);
+  const making = status === 'in_development';
+  const thisYear = new Date().getFullYear();
+  if (making && form.planYear && !(/^\d{4}$/.test(form.planYear) && Number(form.planYear) >= thisYear && Number(form.planYear) <= thisYear + PLAN_YEARS)) errors.planYear = 'Choose a year from the list.';
+  if (making && form.planMonth && !/^(0[1-9]|1[0-2])$/.test(form.planMonth)) errors.planYear = 'Choose a month from the list.';
+  if (making && form.planMonth && !form.planYear) errors.planYear = 'Choose the year too.';
+
+  // A game that is still being made may not be anywhere yet.
+  const first = form.url ? parseLink(form.url) : null;
   const second = form.url2 ? parseLink(form.url2) : null;
-  if (!first) errors.url = 'Enter the full address, starting with https://';
+  if (!first && !(making && !form.url)) errors.url = 'Enter the full address, starting with https://';
   if (form.url2 && !second) errors.url2 = 'Enter the full address, starting with https://';
   if (first && second && first.url === second.url) errors.url2 = 'This is the same address as the first one.';
   const video = form.video ? parseVideo(form.video) : null;
   if (form.video && !video) errors.video = 'Enter the address of one video on YouTube, starting with https://';
   const testLink = form.testers && form.testUrl ? parseLink(form.testUrl) : null;
   if (form.testers && form.testUrl && !testLink) errors.testUrl = 'Enter the full address, starting with https://';
+  if (form.testers && !form.url && !form.url2 && !form.testUrl) errors.testUrl = 'Testers need a link to get the game.';
   if (form.testers && form.testNote.length > 200) errors.testNote = 'Keep it under 200 characters.';
   const groups = parseGroups(form.groups);
   if (typeof groups === 'string') errors.groups = groups;
@@ -103,9 +116,10 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
     game: {
       title: form.title, summary: form.summary, about: form.about, genreId: Number(form.genre),
       links: [first, second].filter((l) => l !== null), video,
-      platforms: [...new Set(form.platforms.map((p) => choice(PLATFORMS, p)).filter((p) => p !== null))],
-      price: choice(PRICES, form.price), status: choice(STATUSES, form.status), session: choice(SESSIONS, form.session),
-      engine: form.engine || null, language: form.language || null, releaseDate: form.release || null,
+      platforms, price: choice(PRICES, form.price), status, session: choice(SESSIONS, form.session),
+      engine: form.engine || null, language: form.language || null, releaseDate: (!making && form.release) || null,
+      planned: making && form.planYear ? form.planYear + (form.planMonth && `-${form.planMonth}`) : null,
+      rights: choice(RIGHTS, form.rights), rightsHolder: form.rightsHolder || null,
       groups: typeof groups === 'string' ? [] : groups,
       testers: form.testers ? { note: form.testNote, url: testLink?.url ?? null } : null,
     },

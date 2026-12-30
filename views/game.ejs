@@ -16,12 +16,14 @@
     <aside>
       <div><h1><%= g.title %></h1><a class="by" href="/games?creator=<%= encodeURIComponent(g.creator_slug) %>"><%= g.creator %></a></div>
       <p class="lead"><%= g.summary %></p>
+      <% const making = g.dev_status === 'in_development'; if (making) { %><p class="plan"><%- icon('calendar') %><span><b>In development</b><%= plannedFor(g.planned_release) ?? 'No release date yet' %></span></p><% } %>
       <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%- icon("visit") %><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
       <% if (testing) { %><div class="wants"><h2>Testers wanted</h2><% if (g.test_note) { %><p><%= g.test_note %></p><% } %><a class="button wide" href="/games/<%= encodeURIComponent(g.slug) %>/test"><%- icon("check") %>Test this game</a></div><% } %>
       <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
       <dl>
-        <% [['Genre', g.genre], ['Plays on', g.platforms.map((p) => PLATFORMS[p]).join(', ')], ['Price', PRICES[g.price_type]], ['One session', SESSIONS[g.session_length]], ['Status', STATUSES[g.dev_status]], ['Released', g.release_date && niceDate(g.release_date)], ['Engine', g.engine], ['Language', g.language], ['Added', niceDate(g.created_at)]].filter(([, v]) => v).forEach(([k, v]) => { %><dt><%= k %></dt><dd><%= v %></dd><% }) %>
+        <% [['Genre', g.genre], ['Plays on', g.platforms.map((p) => PLATFORMS[p]).join(', ')], ['Price', PRICES[g.price_type]], ['One session', SESSIONS[g.session_length]], ['Status', STATUSES[g.dev_status]], ['Released', g.release_date && niceDate(g.release_date)], ['Engine', g.engine], ['Language', g.language], ['Listed since', niceDate(g.created_at)]].filter(([, v]) => v).forEach(([k, v]) => { %><dt><%= k %></dt><dd><%= v %></dd><% }) %>
       </dl>
+      <p class="rights"><%= copyrightLine((g.release_date ?? g.created_at).slice(0, 4), g.rights_holder ?? g.creator, g.rights) %><% if (g.isOwner) { %> <a href="/protect-your-game">How to protect your game</a><% } %></p>
       <% if (g.groups.length) { %><div class="shared"><h2>Shared in</h2><ul><% g.groups.forEach((s) => { %><li><a href="/games?group=<%= encodeURIComponent(s.slug) %>"><%= s.name %></a><% if (s.url) { %> <a class="visit" href="<%= s.url %>" rel="ugc noopener">Visit<span class="hidden"> <%= s.name %></span></a><% } %></li><% }) %></ul></div><% } %>
       <% if (reportSent) { %><p class="empty" role="status">Report sent. The admin will look at it.</p>
       <% } else { %>

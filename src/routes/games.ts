@@ -2,9 +2,9 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { Config } from '../config.js';
 import type { DB } from '../db.js';
-import { EMPTY_FORM, readGameForm, type Errors, type GameForm } from '../gameForm.js';
+import { EMPTY_FORM, PLAN_YEARS, readGameForm, type Errors, type GameForm } from '../gameForm.js';
 import {
-  addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, genres, ownGames, randomGames, recentGames, removePicture,
+  addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, gamesInDevelopment, genres, ownGames, randomGames, recentGames, removePicture,
   savedCreators, savedGames, searchGames, toForm, toggleSavedCreator, toggleSavedGame, updateGame, type Filters, type GamePage,
 } from '../games.js';
 import { allGroups, frontGroups } from '../groups.js';
@@ -47,6 +47,11 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   // Never cached: going back and forth, or pressing the button, always gives a new set.
   router.get('/random', (req, res) => {
     res.set('Cache-Control', 'no-store').render('random', { title: 'Picked at random', games: randomGames(db, viewer(req)), genres: genres(db), q: '', genre: '' });
+  });
+
+  router.get('/in-development', (req, res) => {
+    const games = gamesInDevelopment(db, viewer(req), 60);
+    res.render('in-development', { title: 'In development', games, more: games.length === 60 });
   });
 
   router.get('/games', (req, res) => {
@@ -130,11 +135,11 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const showForm = (res: Response, status: number, data: { form: GameForm; errors?: Errors; game?: GamePage; notice?: string }): void => {
     res.status(status).render('game-form', {
       title: data.game ? 'Change your game' : 'Add your game', errors: {}, game: null, notice: '', ...data,
-      genres: genres(db), knownGroups: allGroups(db), engines: engines(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS,
+      genres: genres(db), knownGroups: allGroups(db), engines: engines(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS, planYears: PLAN_YEARS,
     });
   };
 
-  router.get('/add', (_req, res) => showForm(res, 200, { form: EMPTY_FORM }));
+  router.get('/add', (req, res) => showForm(res, 200, { form: { ...EMPTY_FORM, status: choice(STATUSES, req.query.status) ?? '' } }));
 
   router.post('/add', readPictures, async (req, res) => {
     const { form, errors, game: input } = readGameForm(req.body ?? {}, genres(db).map((g) => g.id));

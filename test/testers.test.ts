@@ -13,7 +13,7 @@ async function siteWith(t: TestContext) {
   await admin.signIn('boss@example.com', 'the_boss');
   createGame(site.db, 1, {
     title: 'Tin Harbor', summary: 'Run a tiny port.', about: '', genreId: 1, links: [{ store: 'itch', url: CHANGE.url }], video: null, platforms: [], price: null, status: null, session: null,
-    engine: null, language: null, releaseDate: null, groups: [], testers: null,
+    engine: null, language: null, releaseDate: null, planned: null, rights: null, rightsHolder: null, groups: [], testers: null,
   } satisfies GameInput, []);
   const want = (extra: Record<string, string> = {}) => owner.post('/games/tin-harbor/edit', { ...CHANGE, testers: 'yes', ...extra });
   const answerId = () => site.db.prepare('SELECT max(id) FROM test_answers').pluck().get() as number;

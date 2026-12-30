@@ -275,4 +275,14 @@ export const migrations: string[] = [
     ('visual-novel', 'Visual Novel'),
     ('other', 'Other');
   `,
+  `
+  -- When a game that is still being made should come out: a year, or a year and a month. A plan, so never an exact day.
+  ALTER TABLE games ADD COLUMN planned_release TEXT CHECK (planned_release GLOB '2[0-9][0-9][0-9]' OR planned_release GLOB '2[0-9][0-9][0-9]-[01][0-9]');
+  CREATE INDEX games_status ON games (dev_status, created_at DESC);
+  `,
+  `
+  -- What others may do with a game, and whose name goes in the copyright line if it is not the nickname.
+  ALTER TABLE games ADD COLUMN rights TEXT CHECK (rights IN ('reserved', 'open_source', 'creative_commons'));
+  ALTER TABLE games ADD COLUMN rights_holder TEXT CHECK (length(rights_holder) BETWEEN 1 AND 80);
+  `,
 ];

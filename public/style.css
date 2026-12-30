@@ -41,7 +41,7 @@ header.site .button, .brand { flex: none; }
 .add b { font-weight: inherit; }
 .menu { display: none !important; }
 #theme span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 1220px) { /* no room for the menu: it opens under a button */
+@media (max-width: 1279px) { /* no room for the menu: it opens under a button */
   header.site .wrap { flex-wrap: wrap; }
   .brand { margin-right: auto; }
   header.site nav { order: 1; flex: 0 0 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); justify-content: stretch; }
@@ -338,3 +338,41 @@ fieldset .check { margin-right: 14px; }
 .head h1 + p { max-width: 62ch; }
 .decide { margin-top: 14px; }
 .decide select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+
+/* A game that is still being made: only its own fields show, and its page says when it should come out. */
+form:not(:has([value=in_development]:checked)) .making, form:has([value=in_development]:checked) .made { display: none; }
+.when { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.when select { flex: 1 1 140px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--field); }
+.making fieldset { margin: 0; }
+.plan { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--call); }
+.plan .icon { width: 28px; height: 28px; }
+.plan b { display: block; }
+.center { margin: 28px 0 0; text-align: center; }
+
+/* The guide to rights, and the copyright line in the form and on a game's page. */
+.banner .promise .why { margin: 0; }
+.banner .promise .why .icon { width: 18px; height: 18px; padding: 0; background: none; color: inherit; }
+.calls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
+.calls .call > div { flex: 1 1 260px; }
+.wrap.guide { max-width: 860px; padding-block: 44px 64px; }
+.guide .empty { margin: 0; }
+.guide h3 { font-size: 18px; }
+.guide .how { margin-top: 16px; }
+.guide .how > div { padding: 18px 22px 20px; }
+.guide .how ul { margin-top: 10px; }
+.guide ol { padding-left: 24px; }
+.sample { display: block; width: fit-content; max-width: 100%; margin: 10px 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-weight: 600; }
+.letter { width: 100%; padding: 18px 22px; font-weight: 400; font-size: 16px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.stores { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 18px 0; padding: 0 !important; list-style: none; }
+.stores li { margin: 0 !important; padding: 13px 16px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--card); line-height: 1.4; }
+.stores a { font-weight: 600; }
+.stores span { display: block; margin-top: 2px; font-size: 15px; color: var(--muted); }
+.rights { margin: 0; font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
+.rights-part > .help { margin-top: -12px; }
+.rights-part fieldset { margin: 0; }
+.line-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--call); }
+.line-out > span { flex: 1 1 300px; }
+.line-out small { display: block; margin-bottom: 4px; font-size: 15px; }
+.line-out output { font-weight: 600; overflow-wrap: anywhere; }
+/* Seven links and a name have to fit on one line. */
+@media (min-width: 1280px) { header.site nav .nav { padding: 0 8px; font-size: 15px; } header.site nav .me { max-width: 105px; } }

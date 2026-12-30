@@ -1,0 +1,10 @@
+<%- include('partials/top') %>
+<div class="wrap page">
+  <section>
+    <div class="head"><div><h1>In development</h1><p>These games are still being made. Save one and come back when it is out.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button go" href="/add?status=in_development"><%- icon('plus') %>Add a game you are making</a></div></div>
+    <% if (games.length) { %><%- include('partials/games', { games }) %><% } else { %><p class="empty">Nobody has added a game in development yet. Working on one? A picture, a name and one sentence are enough. You can add the link when there is one.</p><% } %>
+    <% if (more) { %><p class="center"><a class="button big" href="/games?status=in_development">Browse all of them<%- icon('arrow') %></a></p><% } %>
+  </section>
+</div>
+<script src="/assets/view.js" defer></script>
+<%- include('partials/bottom') %>

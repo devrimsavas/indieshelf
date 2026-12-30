@@ -1,4 +1,4 @@
-// "Why this site", privacy and feedback.
+// "Why this site", the guide to rights, privacy and feedback.
 import { Router } from 'express';
 import type { DB } from '../db.js';
 import { choice, FEEDBACK_KINDS } from '../labels.js';
@@ -10,6 +10,8 @@ export function pageRoutes(db: DB): Router {
   const messagesPerIp = rateLimiter(10, 3_600_000);
 
   router.get('/why', (_req, res) => res.render('why', { title: 'Why I made this site' }));
+
+  router.get('/protect-your-game', (_req, res) => res.render('protect', { title: 'How to protect the rights to your game' }));
 
   router.get('/privacy', (_req, res) => res.render('privacy', { title: 'Privacy' }));
 

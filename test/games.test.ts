@@ -285,3 +285,46 @@ it('tells search engines which pages there are, and leaves out hidden games', as
   assert.match((await s.guest.get('/testers')).body, /og:image" content="[^"]*share\.jpg"/);
   assert.match((await s.guest.get('/games?q=x')).body, /rel="canonical" href="http:\/\/localhost:3100\/games"/);
 });
+
+it('lists a game that is still being made, with its plan and without a link', async (t) => {
+  const s = await siteWith(t);
+  const year = String(new Date().getFullYear() + 1);
+  const making = { title: 'Fog Lamp', url: '', status: 'in_development', planYear: year, planMonth: '03', release: '2020-01-01' };
+  const page = await s.add(making);
+  assert.match((await s.guest.get(page)).body, new RegExp(`In development</b>Planned for March ${year}`));
+  assert.doesNotMatch((await s.guest.get('/')).body, /Fog Lamp/); // not on the front page
+  for (const list of ['/in-development', '/games?status=in_development']) assert.match((await s.guest.get(list)).body, new RegExp(`Fog Lamp[\\s\\S]*Planned for March ${year}`), list);
+  assert.equal(s.db.prepare('SELECT release_date FROM games').pluck().get(), null);
+  await s.add({ ...making, title: 'Slow Boat', planYear: '', planMonth: '' });
+  assert.match((await s.guest.get('/in-development')).body, /Slow Boat[\s\S]*>In development<[\s\S]*Fog Lamp/);
+
+  // Once it is out it needs a link, and the plan is gone.
+  const out = { title: 'Fog Lamp', genre: '1', summary: 'Light.', platforms: 'web', status: 'released', planYear: year };
+  assert.match((await s.owner.post(`${page}/edit`, out)).body, /starting with https/);
+  assert.equal((await s.owner.post(`${page}/edit`, { ...out, url: 'https://mudlark.itch.io/fog-lamp' })).status, 303);
+  assert.doesNotMatch((await s.guest.get('/in-development')).body, /Fog Lamp/);
+  assert.equal(s.db.prepare("SELECT planned_release FROM games WHERE title = 'Fog Lamp'").pluck().get(), null);
+});
+
+it('checks the plan of a game in development', async (t) => {
+  const s = await siteWith(t);
+  const refused = async (change: Record<string, string | null>) => { const res = await s.owner.post('/add', await form(change)); assert.equal(res.status, 400); return res.body; };
+  assert.match(await refused({ status: 'in_development', planYear: '1999' }), /Choose a year/);
+  assert.match(await refused({ status: 'in_development', planMonth: '04' }), /Choose the year too/);
+  assert.match(await refused({ status: 'in_development', url: '', testers: 'yes' }), /Testers need a link/);
+  assert.match(await refused({ url: '' }), /starting with https/);
+});
+
+it('shows whose game it is and what others may do with it', async (t) => {
+  const s = await siteWith(t);
+  const page = await s.add({ rights: 'reserved', release: '2024-05-01' });
+  assert.match((await s.guest.get(page)).body, /© 2024 mudlark\. All rights reserved\./);
+  const change = { title: 'Tin Harbor', url: 'https://mudlark.itch.io/tin-harbor', genre: '1', summary: 'Run a tiny port.', platforms: 'web', status: 'released', release: '2024-05-01' };
+  await s.owner.post(`${page}/edit`, { ...change, rights: 'open_source', rightsHolder: 'Mud & Lark <Studio>' });
+  assert.match((await s.guest.get(page)).body, /© 2024 Mud &amp; Lark &lt;Studio&gt;\. Open source, see its license\./);
+  assert.match((await s.owner.get(`${page}/edit`)).body, /name="rights" value="open_source" checked/);
+  assert.match((await s.owner.post(`${page}/edit`, { ...change, rightsHolder: 'x'.repeat(81) })).body, /under 80 characters/);
+  await s.owner.post(`${page}/edit`, { ...change, rights: 'anything' });
+  assert.match((await s.guest.get(page)).body, /© 2024 mudlark\.<|© 2024 mudlark\.\s*</);
+  assert.match((await s.guest.get('/protect-your-game')).body, /How to protect the rights to your game[\s\S]*steamcommunity\.com\/dmca/);
+});
