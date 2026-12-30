@@ -10,7 +10,7 @@
           <% if (pictures.length > 1) { %><div class="thumbs"><% pictures.forEach((p, i) => { %><a href="/pictures/<%= p.file %>.webp"<% if (!i) { %> aria-current="true"<% } %> data-width="<%= p.width %>" data-height="<%= p.height %>"><img src="/pictures/<%= p.file %>-small.webp" alt="Screenshot <%= i + 1 %>"></a><% }) %></div><% } %>
         <% } else { %><div class="cover"><span class="no-picture"><%= waiting ? 'Picture waiting for review' : 'No picture yet' %></span></div><% } %>
       </div>
-      <% if (g.video) { %><a class="button video" href="<%= g.video %>" target="_blank" rel="ugc noopener noreferrer"><%- icon("play") %>Watch the video on YouTube</a><% } %>
+      <% if (g.video) { %><a class="button video" href="<%= g.video %>" target="_blank" rel="ugc noopener"><%- icon("play") %>Watch the video on YouTube</a><% } %>
       <% if (g.about) { %><h2>About the game</h2><p class="about"><%= g.about %></p><% } %>
     </div>
     <aside>

@@ -41,7 +41,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use((_req, res, next) => {
     res.set({
       'Content-Security-Policy': `default-src 'self'; connect-src 'self'${counterOrigin}; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
-      'Referrer-Policy': 'same-origin',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
       'X-Content-Type-Options': 'nosniff',
     });
     next();

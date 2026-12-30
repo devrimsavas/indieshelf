@@ -267,3 +267,8 @@ it('has a genre and an icon for every kind of game, with Other at the end', asyn
   for (const slug of slugs) assert.ok(page.includes(`genre=${slug}"`) && icons.includes(`id="${slug}"`), slug);
   assert.ok(page.lastIndexOf('?genre=') === page.indexOf('?genre=other'));
 });
+
+it('tells other sites that a visitor came from here, but not from which page', async (t) => {
+  const s = await siteWith(t);
+  assert.equal((await s.guest.get('/games?q=secret')).headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+});
