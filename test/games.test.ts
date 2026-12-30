@@ -272,3 +272,16 @@ it('tells other sites that a visitor came from here, but not from which page', a
   const s = await siteWith(t);
   assert.equal((await s.guest.get('/games?q=secret')).headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
 });
+
+it('tells search engines which pages there are, and leaves out hidden games', async (t) => {
+  const s = await siteWith(t);
+  const page = await s.add();
+  await s.add({ title: 'Secret Game' });
+  s.db.prepare("UPDATE games SET hidden_at = '2026-01-01' WHERE title = 'Secret Game'").run();
+  const map = (await s.guest.get('/sitemap.xml')).body;
+  assert.ok(map.includes(`<loc>http://localhost:3100${page}</loc>`) && map.includes('<loc>http://localhost:3100/testers</loc>'));
+  assert.ok(!map.includes('secret-game'));
+  assert.match((await s.guest.get('/robots.txt')).body, /Disallow: \/admin[\s\S]*Sitemap: http:\/\/localhost:3100\/sitemap\.xml/);
+  assert.match((await s.guest.get('/testers')).body, /og:image" content="[^"]*share\.jpg"/);
+  assert.match((await s.guest.get('/games?q=x')).body, /rel="canonical" href="http:\/\/localhost:3100\/games"/);
+});

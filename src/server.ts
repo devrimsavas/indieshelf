@@ -12,6 +12,7 @@ import { gameRoutes } from './routes/games.js';
 import { groupRoutes } from './routes/groups.js';
 import { pageRoutes } from './routes/pages.js';
 import { loadUser, sameOrigin } from './session.js';
+import { searchEngineRoutes } from './routes/search-engines.js';
 import { testerRoutes } from './routes/testers.js';
 import { newAnswers } from './testing.js';
 import { niceDate } from './text.js';
@@ -64,6 +65,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(sameOrigin);
   app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 
+  app.use(searchEngineRoutes(db, config));
   app.use(gameRoutes(db, config, pictures));
   app.use(testerRoutes(db));
   app.use(accountRoutes(db, config, sendMail, pictures));
