@@ -38,7 +38,7 @@ function cards(db: DB, sql: string, params: Record<string, unknown>): GameCard[]
     .map((c) => ({ ...c, platforms: c.platforms?.split(',') ?? [], waiting: Boolean(c.waiting), rejected: Boolean(c.rejected), saved: Boolean(c.saved), testing: isTesting(c.testers_wanted_at) }));
 }
 
-export const genres = (db: DB) => db.prepare('SELECT id, slug, name FROM genres ORDER BY name').all() as { id: number; slug: string; name: string }[];
+export const genres = (db: DB) => db.prepare("SELECT id, slug, name FROM genres ORDER BY slug = 'other', name").all() as { id: number; slug: string; name: string }[];
 /** The well-known engines, and any other one that a game on the shelf uses. "Godot 4.3" counts as Godot. */
 export function engines(db: DB): string[] {
   const used = db.prepare("SELECT DISTINCT engine FROM public_games WHERE engine <> ''").pluck().all() as string[];

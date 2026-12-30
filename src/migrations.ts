@@ -260,4 +260,19 @@ export const migrations: string[] = [
   CREATE INDEX test_answers_game ON test_answers (game_id, id);
   CREATE INDEX test_answers_user ON test_answers (user_id);
   `,
+  `
+  INSERT INTO genres (slug, name) VALUES
+    ('cards', 'Card Game'),
+    ('educational', 'Educational'),
+    ('fighting', 'Fighting'),
+    ('horror', 'Horror'),
+    ('interactive-fiction', 'Interactive Fiction'),
+    ('racing', 'Racing'),
+    ('rhythm', 'Rhythm'),
+    ('role-playing', 'Role-playing'),
+    ('shooter', 'Shooter'),
+    ('survival', 'Survival'),
+    ('visual-novel', 'Visual Novel'),
+    ('other', 'Other');
+  `,
 ];

@@ -100,12 +100,12 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .search { display: flex; flex-wrap: wrap; gap: 10px; }
 .search input { flex: 1 1 150px; min-height: 46px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 16px; }
 .search .button { min-height: 46px; padding: 0 22px; }
-.genres { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
-.genres a { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px 0 9px; font-size: 15px; border: 1px solid var(--rim); border-radius: 9px; background: var(--key); color: var(--ink); box-shadow: 0 1px 2px #0003; font-weight: 600; text-decoration: none; }
+.genres { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.genres a { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 9px 0 8px; font-size: 15px; border: 1px solid var(--rim); border-radius: 9px; background: var(--key); color: var(--ink); box-shadow: 0 1px 2px #0003; font-weight: 600; text-decoration: none; }
 .genres .icon { width: 18px; height: 18px; color: var(--by); }
 .genres a[aria-current] { border-color: var(--on); background: var(--on); color: var(--on-ink); }
 .genres a[aria-current] .icon { color: inherit; }
-@media (max-width: 1100px) { .genres { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; } .genres a { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px 7px; font-size: 14px; } }
+@media (max-width: 1100px) { .genres { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } .genres a { flex-direction: column; justify-content: center; text-align: center; line-height: 1.2; gap: 4px; padding: 8px 2px 7px; font-size: 14px; } }
 @media (max-width: 760px) { .genres a { font-size: 12.5px; } }
 @media (max-width: 640px) { .genres { grid-template-columns: repeat(4, minmax(0, 1fr)); } .search .button { padding: 0 18px; } }
 

@@ -257,3 +257,13 @@ it('offers the well-known engines, and finds a game whatever version of the engi
   for (const engine of ['Unity', 'Godot', 'Homemade Thing']) assert.ok(page.includes(`>${engine}</option>`) || page.includes(`>${engine.replace(/ /g, '&#32;')}</option>`), engine);
   assert.ok(!page.includes('godot 4.3</option>'));
 });
+
+it('has a genre and an icon for every kind of game, with Other at the end', async (t) => {
+  const s = await siteWith(t);
+  const page = (await s.guest.get('/')).body;
+  const icons = (await s.guest.get('/assets/icons.svg')).body;
+  const slugs = s.db.prepare('SELECT slug FROM genres').pluck().all() as string[];
+  assert.equal(slugs.length, 20);
+  for (const slug of slugs) assert.ok(page.includes(`genre=${slug}"`) && icons.includes(`id="${slug}"`), slug);
+  assert.ok(page.lastIndexOf('?genre=') === page.indexOf('?genre=other'));
+});

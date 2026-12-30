@@ -44,7 +44,7 @@ describe('migrations', () => {
     db.close();
     db = openDb(dir);
     assert.equal(count('users'), 1);
-    assert.equal(count('genres'), 8);
+    assert.equal(count('genres'), 20);
     assert.equal(db.pragma('user_version', { simple: true }), migrations.length);
   });
 
