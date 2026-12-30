@@ -29,7 +29,7 @@ docker exec "$CONTAINER" rm -f /data/snapshot.db
 if [ -n "$LAST" ]; then cp -al "$LAST/pictures" "$NEW/pictures"; else mkdir "$NEW/pictures"; fi
 docker exec "$CONTAINER" tar -C /data/pictures -cf - . | tar -C "$NEW/pictures" --skip-old-files --no-same-owner -xf -
 # Pictures that were deleted on the site do not belong in today's backup.
-comm -13 <(docker exec "$CONTAINER" ls /data/pictures | LC_ALL=C sort) <(ls "$NEW/pictures" | LC_ALL=C sort) | while IFS= read -r file; do rm -f -- "$NEW/pictures/$file"; done
+LC_ALL=C comm -13 <(docker exec "$CONTAINER" ls /data/pictures | LC_ALL=C sort) <(ls "$NEW/pictures" | LC_ALL=C sort) | while IFS= read -r file; do rm -f -- "$NEW/pictures/$file"; done
 
 mv "$NEW" "$DEST/$DAY" # only a finished backup gets a date
 find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20*' | sort | head -n "-$KEEP" | xargs -r rm -rf --
