@@ -86,7 +86,7 @@ it('lets a creator hide a game and show it again, with everything still there', 
   assert.equal((await s.guest.get(page)).status, 404);
 });
 
-it('draws an order that is fair to everybody and stays the same for the same visitor', () => {
+it('draws an order that is fair to everybody and the same one for the same seed', () => {
   const games = [...Array.from({ length: 14 }, (_, i) => ({ id: i + 1, user_id: 1 })), { id: 15, user_id: 2 }, { id: 16, user_id: 3 }, { id: 17, user_id: 3 }];
   const order = shuffle(games, 'monday');
   assert.equal(order.length, games.length);
@@ -102,9 +102,13 @@ it('shows every game once over the pages of the random list, and the newest firs
   const s = await withGames(t);
   for (let i = 0; i < 30; i++) s.add(i % 3 ? s.ownerId : s.otherId, `Game ${i}`);
   const titles = async (address: string) => [...(await s.guest.get(address)).body.matchAll(/<h3><a[^>]*>([^<]+)</g)].map((m) => m[1]!);
-  const [one, two] = [await titles('/games'), await titles('/games?page=2')];
+  const start = (await s.guest.get('/games')).body;
+  const next = start.match(/href="(\/games\?page=2&amp;mix=[a-z0-9]+)" rel="nofollow"/)![1]!.replace('&amp;', '&'); // page 2 goes on in the same order
+  const [one, two] = [await titles(next.replace('page=2&', '')), await titles(next)];
   assert.equal(new Set([...one, ...two]).size, 30);
-  assert.deepEqual(await titles('/games'), one);
+  const visits = await Promise.all(Array.from({ length: 8 }, async () => [(await titles('/games')).join(), (await titles('/')).slice(4).join()]));
+  assert.equal(new Set(visits.map((v) => v[0])).size, 8); // mixed again every time
+  assert.equal(new Set(visits.map((v) => v[1])).size, 8);
   assert.match((await s.guest.get('/games')).body, /In random order, so every game gets the same chance\. <a href="\/games\?sort=added">/);
   assert.equal((await titles('/games?sort=added'))[0], 'Game 29');
   const front = frontPageGames(s.db, 0, 'x');

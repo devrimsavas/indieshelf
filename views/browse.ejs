@@ -33,10 +33,10 @@
   <nav class="pages" aria-label="Pages">
     <% let last = 0; for (let n = 1; n <= pages; n++) { if (n !== 1 && n !== pages && Math.abs(n - page) > 2) continue; %>
       <% if (n - last > 1) { %><span>...</span><% } last = n; %>
-      <a class="button" href="<%= address({ page: n === 1 ? '' : n }) %>"<% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
+      <a class="button" href="<%= address({ page: n === 1 ? '' : n, mix }) %>"<% if (mix) { %> rel="nofollow"<% } %><% if (n === page) { %> aria-current="page"<% } %>><%= n %></a>
     <% } %>
   </nav>
   <% } %>
 </div>
-<script src="/assets/view.js" defer></script>
+<script src="/assets/view.js" data-mix="<%= mix %>" defer></script>
 <%- include('partials/bottom') %>

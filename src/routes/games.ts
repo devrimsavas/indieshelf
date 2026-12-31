@@ -1,4 +1,5 @@
 // Browsing, one game's page, and adding and changing games.
+import { randomInt } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { Config } from '../config.js';
 import type { DB } from '../db.js';
@@ -26,8 +27,9 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const messagesPerIp = rateLimiter(10, HOUR);
   const viewer = (req: Request): number => req.user?.id ?? 0;
   const countVisit = visitCounter(db);
-  // Everyone gets their own random order, and it stays the same all day: going back, or to page 2, must not mix the games again.
-  const seed = (req: Request): string => `${new Date().toISOString().slice(0, 10)} ${req.ip} ${req.get('user-agent')}`;
+  // A new random order every time a list is opened. An address with ?mix= gives the same one again: page 2 has to go on
+  // where page 1 stopped, and going back from a game must not lose the visitor's place (see public/view.js).
+  const mixOf = (req: Request): string => (typeof req.query.mix === 'string' && /^[a-z0-9]{1,16}$/.test(req.query.mix) ? req.query.mix : randomInt(2 ** 40).toString(36));
 
   const readPictures = readUpload('pictures', MAX_PICTURES);
   async function savePictures(req: Request): Promise<Picture[]> {
@@ -42,8 +44,9 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   }
 
   router.get('/', (req, res) => {
+    const mix = mixOf(req);
     res.render('home', {
-      title: 'Indie Shelf', genres: genres(db), ...frontPageGames(db, viewer(req), seed(req)), ...frontGroups(db), q: '', genre: '',
+      title: 'Indie Shelf', genres: genres(db), ...frontPageGames(db, viewer(req), mix), mix, ...frontGroups(db), q: '', genre: '',
       description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: `${config.appUrl}/assets/share.jpg`,
     });
   });
@@ -67,14 +70,15 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
       creator: get('creator'), group: get('group'), since: /^\d{4}-\d\d-\d\d$/.test(since) ? since : '',
     };
     const sort = choice(SORTS, req.query.sort) ?? 'random';
-    const result = searchGames(db, viewer(req), filters, sort, Number(req.query.page) || 1, seed(req));
+    const mix = mixOf(req);
+    const result = searchGames(db, viewer(req), filters, sort, Number(req.query.page) || 1, mix);
     /** The address of this list with some filters changed. */
     const address = (change: Record<string, string | number>): string => {
       const all = Object.entries({ ...filters, sort: sort === 'random' ? '' : sort, ...change }).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => [k, String(v)]);
       return all.length ? `/games?${new URLSearchParams(all)}` : '/games';
     };
     res.render('browse', {
-      title: 'All games', ...result, filters, sort, address, genres: genres(db), engines: engines(db), q: filters.q, genre: filters.genre,
+      title: 'All games', ...result, filters, sort, address, mix: sort === 'random' ? mix : '', genres: genres(db), engines: engines(db), q: filters.q, genre: filters.genre,
       creator: filters.creator ? findCreator(db, filters.creator, viewer(req)) : undefined,
       group: filters.group ? allGroups(db).find((g) => g.slug === filters.group) : undefined,
       filtered: Object.values(filters).some(Boolean),
