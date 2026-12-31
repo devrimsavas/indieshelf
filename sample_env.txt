@@ -27,3 +27,9 @@ PORT=3100
 
 # How many proxies are in front of the app (0 = none)
 # TRUST_PROXY=0
+
+# Premieres: the LiveKit server that carries the picture. Leave it out to try a premiere on one computer.
+# Start it on the server with: docker compose --profile live up -d
+# LIVEKIT_URL=wss://live.example.com
+# LIVEKIT_KEY=premiere
+# LIVEKIT_SECRET=

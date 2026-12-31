@@ -1,21 +1,41 @@
 // The creator's page: shows the game, sends its picture to everybody, and passes on the keys of the one who plays.
 (() => {
-  const { on, act, say, signal, left, node, drawPlaces } = window.liveLink;
+  const { on, act, say, hour, left, seconds, node, drawPlaces } = window.liveLink;
   const el = (id) => document.getElementById(id);
   const game = el('game');
-  const peers = new Map(); // one per visitor
-  let show = null, stream = null, player = null;
+  let show = null, stream = null, player = null, turn = null;
 
   // ---- the plan
   const plan = el('plan');
-  const local = (d) => new Date(d - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  plan.elements.startsAt.value = local(Math.ceil(Date.now() / 900_000) * 900_000); // the next quarter
+  const field = plan.elements;
+  const pad = (n) => String(n).padStart(2, '0');
+  const clock = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const start = new Date(Math.ceil(Date.now() / 900_000) * 900_000); // the next quarter
+  field.day.value = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+  field.from.value = clock(start);
+  field.to.value = clock(new Date(start.getTime() + 3_600_000));
+  /** Start and end as moments. An end before the start is on the next day: 23:30 to 00:30. */
+  const times = () => {
+    const [from, to] = [field.from.value, field.to.value].map((t) => new Date(`${field.day.value}T${t}`));
+    if (to <= from) to.setDate(to.getDate() + 1);
+    return [from.getTime(), to.getTime()];
+  };
+  const preview = () => {
+    const [from, to] = times();
+    const each = Number(field.minutes.value) * 60_000;
+    const count = Math.floor((to - from) / each);
+    const most = Number(plan.dataset.most);
+    el('preview').textContent = !Number.isFinite(count) ? '' : count < 1 ? 'Too short for one player.' : count > most ? `That is room for ${count} players. ${most} is the most.`
+      : `${count === 1 ? '1 player' : `${count} players`}: ${Array.from({ length: count }, (_, i) => hour(from + i * each)).join(', ')}`;
+  };
+  plan.addEventListener('input', () => { say(''); preview(); });
+  preview();
   let ready = false;
   const picked = (title, text) => {
     ready = true;
     el('picked').textContent = `\u2713 ${text}`;
     el('pick').lastChild.textContent = 'Choose another game';
-    plan.elements.title.value = title;
+    field.title.value = title;
     return window.liveGame.open(game);
   };
   el('pick').addEventListener('click', () => el('zip').click());
@@ -40,8 +60,8 @@
   plan.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!ready) return say('Choose your game first.');
-    const f = Object.fromEntries(new FormData(plan));
-    void act('prepare', { ...f, startsAt: new Date(f.startsAt).getTime() });
+    const [startsAt, endsAt] = times();
+    void act('prepare', { title: field.title.value, note: field.note.value, minutes: field.minutes.value, startsAt, endsAt });
   });
 
   on('show', (next) => {
@@ -52,8 +72,10 @@
     if (show.player !== player) {
       toGame({ release: true }); // let go of everything the last player still held down
       player = show.player;
-      for (const [id, p] of peers) void setQuality(p, id === player ? 'sharp' : 'watch');
+      link.play(player);
     }
+    if (turn !== null && show.turn > turn) void fresh(); // the next one starts at the beginning
+    turn = show.turn;
     const current = show.places.find((p) => p.state === 'playing' || p.state === 'called');
     el('go').hidden = show.phase === 'over' || show.picture;
     el('go').lastChild.textContent = show.phase === 'live' ? 'Share the picture again' : 'Go live';
@@ -61,19 +83,47 @@
     el('stop').hidden = show.phase !== 'live';
     el('watching').textContent = `${show.watching} ${show.watching === 1 ? 'person has' : 'people have'} the page open.`;
     drawPlaces(show);
+    drawNotes();
     who();
   });
+  /** One line that says what is going on, and one that says what to do now. */
   function who() {
     const current = show?.places.find((p) => p.state === 'playing' || p.state === 'called');
-    el('who').textContent = !show || show.phase === 'over' ? 'The premiere is over.' : show.phase === 'before' ? 'Not live yet. People can take places now.'
-      : !show.picture ? 'Nobody sees the game. Share the picture again.'
-        : !current ? 'Nobody is waiting.' : `${current.state === 'playing' ? `${current.name} is playing` : `Waiting for ${current.name}`}, ${left(show.until)} left`;
+    const booked = show?.places.filter((p) => p.state === 'booked').length;
+    const [now, next] = !show ? ['', '']
+      : show.phase === 'over' ? ['The premiere is over.', show.notes.length ? 'Save the notes of your players before you announce another one.' : 'You can announce another one above.']
+        : show.phase === 'before' ? [`Announced for ${hour(show.startsAt)}. ${booked === 1 ? '1 person has' : `${booked} people have`} booked.`, 'Press Go live when it is time. Earlier or later is fine too, the times move along.']
+          : !show.picture ? ['Nobody sees the game right now.', 'Press Share the picture again. The clock stands still until then.']
+            : !current ? ['You are live. Nobody is waiting.', 'As soon as somebody books a free time, it is their turn.']
+              : show.away ? [`${current.name} is gone.`, `If they are not back in ${seconds(show.away)} seconds, the next player gets the turn.`]
+                : current.state === 'playing' ? [`${current.name} is playing, ${left(show.until)} left.`, 'Nothing to do. Watch where they stop and what they miss.']
+                  : [`Waiting for ${current.name}, ${left(show.until)} left.`, 'They have to press Start playing on their page.'];
+    el('who').textContent = now;
+    el('todo').textContent = next;
   }
   setInterval(who, 500);
   el('next').addEventListener('click', () => act('next'));
-  el('restart').addEventListener('click', () => { game.contentWindow.location.reload(); });
+  el('restart').addEventListener('click', () => fresh());
+  /** Starts the game again without anything the last player left behind. The site's own settings stay. */
+  async function fresh() {
+    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name'].includes(name)) localStorage.removeItem(name);
+    for (const base of await indexedDB.databases?.() ?? []) indexedDB.deleteDatabase(base.name);
+    game.contentWindow.location.reload();
+  }
   el('stop').addEventListener('click', () => { stopPicture(); void act('stop'); });
   addEventListener('beforeunload', (e) => { if (show?.phase === 'live') e.preventDefault(); });
+
+  // ---- what the players wrote
+  function drawNotes() {
+    el('notes').hidden = !show.notes.length;
+    el('note-list').replaceChildren(...show.notes.map((n) => { const li = node('li', ''); li.append(node('b', `${n.name}, ${hour(n.at)}`), node('p', n.text)); return li; }));
+  }
+  el('save-notes').addEventListener('click', () => {
+    const text = [`${show.title}, ${new Date(show.startsAt).toLocaleDateString()}`, ...show.notes.map((n) => `${n.name}, ${hour(n.at)}\n${n.text}`)].join('\n\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: 'player-notes.txt' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  });
 
   // ---- the picture: this tab, cut down to the game
   el('go').addEventListener('click', async () => {
@@ -93,63 +143,20 @@
       return say(taken ? 'Choose this tab, not another one. Nothing was sent.' : 'Nothing is shared, so nobody can see the game.');
     }
     stream = taken;
-    if (await act('live')) for (const id of [...peers.keys()]) void call(id);
+    if (await act('live')) await link.start(stream);
     else stopPicture();
   });
   function stopPicture() {
     for (const t of stream?.getTracks() ?? []) t.stop();
+    link.stop();
     stream = null;
-    for (const p of peers.values()) p?.link.close();
-    for (const id of peers.keys()) peers.set(id, null);
-  }
-
-  // ---- one connection per visitor
-  on('came', ({ id }) => { if (!peers.has(id)) peers.set(id, null); if (stream) void call(id); });
-  on('went', ({ id }) => { peers.get(id)?.link.close(); peers.delete(id); });
-  on('signal', ({ from, data }) => {
-    const p = peers.get(from);
-    if (!p) return;
-    p.queue = p.queue.then(async () => {
-      if (data.answer) { await p.link.setRemoteDescription(data.answer); await setQuality(p, from === player ? 'sharp' : 'watch'); }
-      if (data.ice) await p.link.addIceCandidate(data.ice);
-    }).catch((e) => console.warn(e));
-  });
-  async function call(id) {
-    peers.get(id)?.link.close();
-    const link = new RTCPeerConnection();
-    const p = { link, queue: Promise.resolve(), video: null };
-    peers.set(id, p);
-    for (const track of stream.getTracks()) { const sender = link.addTrack(track, stream); if (track.kind === 'video') p.video = sender; }
-    // Keys and clicks must all arrive. A mouse position that got lost is old news anyway.
-    const channels = [link.createDataChannel('keys'), link.createDataChannel('moves', { ordered: false, maxRetransmits: 0 })];
-    for (const channel of channels) channel.onmessage = ({ data }) => heard(id, p, channel, data);
-    link.onicecandidate = ({ candidate }) => { if (candidate) signal(id, { ice: candidate }); };
-    await link.setLocalDescription();
-    signal(id, { offer: link.localDescription });
-  }
-  // The player gets a flowing picture first and a sharp one second. Those who watch need less.
-  const QUALITY = {
-    sharp: { maxBitrate: 6_000_000, maxFramerate: 60, scaleResolutionDownBy: 1 },
-    smooth: { maxBitrate: 1_500_000, maxFramerate: 60, scaleResolutionDownBy: 2 },
-    watch: { maxBitrate: 2_000_000, maxFramerate: 30, scaleResolutionDownBy: 1.5 },
-  };
-  async function setQuality(p, wanted) {
-    const settings = p?.video?.getParameters();
-    if (!settings?.encodings?.length) return;
-    settings.degradationPreference = 'maintain-framerate';
-    Object.assign(settings.encodings[0], QUALITY[wanted]);
-    await p.video.setParameters(settings).catch(() => {});
   }
 
   // ---- what the player does goes to the game, and only to the game
-  function heard(id, p, channel, text) {
-    let m;
-    try { m = JSON.parse(text); } catch { return; }
-    if (typeof m?.ping === 'number') return channel.send(JSON.stringify({ pong: m.ping }));
-    if (id !== player) return; // everybody else only watches, whatever their page sends
-    if (m.quality === 'smooth' || m.quality === 'sharp') return void setQuality(p, m.quality);
-    toGame(m);
-  }
+  const link = window.liveVideo.sender((id, m, answer) => {
+    if (typeof m?.ping === 'number') answer({ pong: m.ping });
+    else if (id === player) toGame(m); // everybody else only watches, whatever their page sends
+  });
   const toGame = (m) => { game.contentWindow?.postMessage({ indieShelf: m }, location.origin); };
   const connect = () => {
     const page = game.contentDocument;

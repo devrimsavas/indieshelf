@@ -1,9 +1,9 @@
 // The premiere as a visitor sees it: watch, take a place, and play when it is your turn.
 (() => {
-  const { on, act, signal, hour, left, node, drawPlaces } = window.liveLink;
+  const { on, act, hour, left, node, drawPlaces } = window.liveLink;
   const el = (id) => document.getElementById(id);
   const [video, screen, name] = [el('video'), el('screen'), el('name')];
-  let show = null, peer = null, keys = null, moves = null, playing = false;
+  let show = null, playing = false;
   try { name.value = localStorage.getItem('live-name') || ''; } catch { /* storage is off */ }
 
   // ---- the page
@@ -18,7 +18,7 @@
     const end = hour(show.startsAt + show.places.length * show.minutes * 60_000);
     const current = show.places.find((p) => p.state === 'playing' || p.state === 'called');
     const me = mine();
-    el('news').replaceChildren(node('b', show.phase === 'live' ? 'Live now' : `Starts at ${hour(show.startsAt)}`), ` ${show.title}. ${free === 1 ? '1 place' : `${free} places`} left`);
+    el('news').replaceChildren(node('b', show.phase === 'live' ? 'Live now' : `Starts at ${hour(show.startsAt)}`), ` ${show.title}. ${free === 1 ? '1 time is still free' : free ? `${free} times are still free` : 'All times are booked, but everybody can watch'}`);
     el('title').textContent = show.title;
     el('when').textContent = `${new Date(show.startsAt).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}, ${hour(show.startsAt)} to ${end}, your time. Played live from its creator's own computer.`;
     el('minutes').textContent = show.minutes;
@@ -26,21 +26,23 @@
     el('note').lastElementChild.textContent = show.note;
     el('watching').textContent = `${show.watching} here`;
     el('sign').textContent = show.phase === 'live' && show.picture ? '\u25CF Live' : show.phase === 'over' ? 'Over' : 'Not live yet';
+    el('tell').hidden = !show.places.some((p) => p.yours && ['playing', 'played', 'left'].includes(p.state));
     el('name-field').hidden = Boolean(me) || show.phase === 'over';
     el('begin').hidden = me?.state !== 'called' || !show.picture;
-    el('who').textContent = !current ? (show.phase === 'live' ? 'Nobody is playing. Take a free place.' : '')
+    el('who').textContent = !current ? (show.phase === 'live' ? 'Nobody is playing. Book a free time and it is your turn.' : '')
       : current.yours ? (current.state === 'playing' ? 'You are playing' : 'It is your turn')
-        : current.state === 'playing' ? `${current.name} is playing` : `Waiting for ${current.name}`;
+        : show.away ? `${current.name} is gone. Waiting a moment` : current.state === 'playing' ? `${current.name} is playing` : `Waiting for ${current.name}`;
 
+    if (playing !== (me?.state === 'playing')) link.play(!playing);
     playing = me?.state === 'playing';
     screen.toggleAttribute('data-playing', playing);
     el('premiere').toggleAttribute('data-playing', playing);
     el('quality').hidden = !playing;
-    if (playing && document.activeElement !== screen && document.activeElement !== name) screen.focus({ preventScroll: true });
+    if (playing && document.activeElement !== screen && document.activeElement !== el('words')) screen.focus({ preventScroll: true });
     cover();
     drawPlaces(show, (p, i) => {
       const button = (label, run) => { const b = node('button', label, 'button'); b.type = 'button'; b.addEventListener('click', run); return b; };
-      if (p.state === 'free' && !me && show.phase !== 'over') return button('Take this place', () => take(i));
+      if (p.state === 'free' && !me && show.phase !== 'over') return button('Book this time', () => take(i));
       if (p.yours && me === p) return button(p.state === 'playing' ? 'Stop playing' : 'Give it back', () => act('leave'));
       return null;
     });
@@ -64,48 +66,33 @@
   el('begin').addEventListener('click', () => { if (video.srcObject?.getAudioTracks().length) video.muted = false; void act('begin'); });
   el('sound').addEventListener('click', () => { video.muted = false; cover(); });
   el('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : screen.requestFullscreen()).catch(() => {}); screen.focus(); });
+  el('tell').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    el('told').textContent = '';
+    if (await act('tell', { text: el('words').value })) { el('words').value = ''; el('told').textContent = '\u2713 Sent. Only the creator can read it.'; }
+  });
   el('quality').addEventListener('click', (e) => {
     const chosen = e.target.closest('button');
     if (!chosen) return;
     for (const b of el('quality').children) b.setAttribute('aria-pressed', String(b === chosen));
-    tell({ quality: chosen.value });
+    link.quality(chosen.value);
     screen.focus();
   });
 
-  // ---- the picture: the creator's page calls, this page answers
-  const tell = (data) => { if (keys?.readyState === 'open') keys.send(JSON.stringify(data)); };
-  let queue = Promise.resolve();
-  on('signal', ({ from, data }) => { queue = queue.then(() => heard(from, data)).catch((e) => console.warn(e)); });
-  async function heard(from, data) {
-    if (data.offer) {
-      peer?.close();
-      peer = new RTCPeerConnection();
-      const mineNow = peer;
-      peer.ontrack = ({ streams, receiver }) => {
-        if ('jitterBufferTarget' in receiver) receiver.jitterBufferTarget = 0; // show a picture as soon as it is here
-        if (video.srcObject !== streams[0]) video.srcObject = streams[0];
-      };
-      peer.ondatachannel = ({ channel }) => {
-        if (channel.label === 'keys') keys = channel; else moves = channel;
-        channel.onmessage = ({ data: text }) => { const m = JSON.parse(text); if (m.pong) measure(performance.now() - m.pong); };
-      };
-      peer.onicecandidate = ({ candidate }) => { if (candidate && peer === mineNow) signal(from, { ice: candidate }); };
-      await peer.setRemoteDescription(data.offer);
-      await peer.setLocalDescription();
-      signal(from, { answer: peer.localDescription });
-    } else if (data.ice) await peer?.addIceCandidate(data.ice);
-  }
+  // ---- the picture
+  const link = window.liveVideo.receiver((stream) => { if (video.srcObject !== stream) video.srcObject = stream; cover(); }, (m) => { if (m.pong) void measure(performance.now() - m.pong); });
+  const tell = link.send;
   for (const e of ['loadedmetadata', 'resize']) video.addEventListener(e, () => { video.play().catch(() => {}); cover(); });
 
   // ---- the delay: the way there and back, plus how long the picture waits and is unpacked in this browser
   const trips = [];
   let before = null;
-  setInterval(() => { if (moves?.readyState === 'open') moves.send(JSON.stringify({ ping: performance.now() })); }, 1000);
+  setInterval(() => link.move({ ping: performance.now() }), 1000);
   async function measure(trip) {
     trips.push(trip);
     if (trips.length > 5) trips.shift();
     let inside = 0;
-    for (const s of (await peer.getStats()).values()) {
+    for (const s of (await link.stats())?.values() ?? []) {
       if (s.type !== 'inbound-rtp' || s.kind !== 'video') continue;
       const frames = s.jitterBufferEmittedCount - (before?.jitterBufferEmittedCount ?? 0);
       if (frames > 0) inside = 1000 * ((s.jitterBufferDelay - (before?.jitterBufferDelay ?? 0)) + ((s.totalDecodeTime ?? 0) - (before?.totalDecodeTime ?? 0))) / frames;
@@ -128,7 +115,7 @@
     if (!playing || !video.videoWidth) return;
     last = { move: point(e), touch: e.pointerType === 'touch' };
     if (sent) return;
-    sent = requestAnimationFrame(() => { sent = 0; if (moves?.readyState === 'open' && inside(last.move)) moves.send(JSON.stringify(last)); });
+    sent = requestAnimationFrame(() => { sent = 0; if (inside(last.move)) link.move(last); });
   });
   screen.addEventListener('pointerdown', (e) => {
     if (!playing || !video.videoWidth || !inside(point(e))) return;

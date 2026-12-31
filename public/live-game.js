@@ -19,7 +19,7 @@ window.liveGame = (() => {
     const tail = new DataView(await zip.slice(from).arrayBuffer());
     let end = tail.byteLength - 22;
     while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
-    if (end < 0) throw new Problem('This is not a zip file. Choose the zip you upload to itch.io.');
+    if (end < 0) throw new Problem('This is not a zip file. Choose the zip with the web version of your game.');
     const [count, size, start] = [tail.getUint16(end + 10, true), tail.getUint32(end + 12, true), tail.getUint32(end + 16, true)];
     if (count === 0xffff || start === 0xffffffff) throw new Problem('This zip is too big for the browser.');
     const list = new DataView(await zip.slice(start, start + size).arrayBuffer());
@@ -48,7 +48,7 @@ window.liveGame = (() => {
     const all = await contents(zip);
     const depth = (name) => name.split('/').length;
     const pages = all.filter((f) => /(^|\/)index\.html$/i.test(f.name) && !f.name.startsWith('__MACOSX/')).sort((a, b) => depth(a.name) - depth(b.name));
-    if (!pages[0]) throw new Problem('There is no index.html in this zip, so it is not a browser game. Choose the zip you upload to itch.io.');
+    if (!pages[0]) throw new Problem('There is no index.html in this zip, so it is not the web version of a game. The guide shows how to make one.');
     const root = pages[0].name.slice(0, -'index.html'.length);
     const files = all.filter((f) => f.name.startsWith(root) && !f.name.split('/').includes('..'));
 
@@ -63,8 +63,12 @@ window.liveGame = (() => {
         title = new DOMParser().parseFromString(await blob.text(), 'text/html').title.trim();
         continue; // comes last, so half a game never looks like a whole one
       }
-      const packed = name.endsWith('.gz'); // some engines pack their files once more
-      if (packed) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      const packed = /\.(gz|br)$/i.exec(name)?.[1].toLowerCase(); // Unity packs its files once more
+      if (packed) {
+        let open;
+        try { open = new DecompressionStream(packed === 'gz' ? 'gzip' : 'brotli'); } catch { throw new Problem('This game is packed with Brotli, and your browser cannot open that. In Unity, set Compression Format to Gzip and build again.'); }
+        blob = await new Response(blob.stream().pipeThrough(open)).blob();
+      }
       await store.put(address(name), new Response(blob, { headers: { 'Content-Type': typeOf(packed ? name.slice(0, -3) : name) } }));
       progress(++done, files.length);
     }

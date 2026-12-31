@@ -23,6 +23,31 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
 
+  # Carries the picture of a premiere from the creator to everybody else. Only starts with: docker compose --profile live up -d
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    container_name: indieshelf-live
+    profiles: [live]
+    restart: unless-stopped
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_KEY:-}: ${LIVEKIT_SECRET:-}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: true
+        room:
+          max_participants: 50
+    ports:
+      - "127.0.0.1:7880:7880"   # the Cloudflare tunnel forwards the video address here
+      - "7881:7881"             # the picture itself cannot go through the tunnel: these two are open to everybody
+      - "7882:7882/udp"
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
 volumes:
   indieshelf-data:
     name: indieshelf-data

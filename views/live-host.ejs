@@ -1,40 +1,60 @@
 <%- include('partials/top') %>
 <div class="wrap live desk-page" id="live" data-page="host">
-  <header class="split"><div><h1>Your premiere</h1><p>The game runs here, on your computer. Keep this window open while people play.</p></div><a class="button" href="/xxdd"><%- icon('visit') %>See its page</a></header>
-  <form class="sheet plan" id="plan">
-    <div class="whole pick">
-      <button class="button" id="pick" type="button"><%- icon('play') %>Choose your game</button>
-      <input id="zip" type="file" accept=".zip,application/zip" hidden>
-      <p id="picked" role="status"></p>
-      <p class="help">The same zip you upload to itch.io. It stays on your computer and is not sent to us.</p>
-    </div>
-    <label>Name of the game<input name="title" maxlength="80" required></label>
-    <label>Starts at<input name="startsAt" type="datetime-local" required></label>
-    <label>Minutes for each player<select name="minutes"><% minutes.forEach((m) => { %><option<% if (m === 10) { %> selected<% } %>><%= m %></option><% }) %></select></label>
-    <label class="whole">A few words to the visitors<input name="note" maxlength="300" placeholder="Optional"></label>
-    <button class="button go"><%- icon('calendar') %>Open the places</button>
-  </form>
+  <%- include('partials/live-bar', { here: 'host' }) %>
+  <header class="split"><div><h1>Your premiere</h1><p>Let people play your game live, straight from your computer, at a time you choose. You see how they play.</p></div><a class="button" href="/xxdd" target="_blank" rel="noopener"><%- icon('visit') %>See what players see</a></header>
   <p class="status" id="message" role="status" data-state=""></p>
-  <div class="cols" id="desk" hidden>
-    <section aria-label="The game">
-      <iframe class="screen" id="game" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>
-      <div class="row tools">
-        <button class="button go" id="go" type="button"><%- icon('play') %>Go live</button>
-        <button class="button" id="next" type="button"><%- icon('arrow') %>Next player</button>
-        <button class="button" id="restart" type="button"><%- icon('shuffle') %>Restart the game</button>
-        <button class="button" id="stop" type="button"><%- icon('cross') %>End the premiere</button>
-      </div>
-      <p class="help">When you press Go live, the browser asks what to share: choose <b>this tab</b>. Only the game is sent, not the rest of the page. A player can only reach the game, never your computer.</p>
+  <form class="sheet plan" id="plan" data-most="<%= most %>">
+    <section>
+      <h2>1. Your game</h2>
+      <div class="pick"><button class="button" id="pick" type="button"><%- icon('plus') %>Choose your game</button><input id="zip" type="file" accept=".zip,application/zip" hidden><p id="picked" role="status"></p></div>
+      <p class="help">A zip with the <b>web version</b> of your game, not the project itself. Unity, Godot, GameMaker and others can make one: <a href="/xxdd/guide" target="_blank" rel="noopener">how to do it in your engine</a>. The zip stays on your computer. Nothing is uploaded.</p>
+      <label>Name of the game<input name="title" maxlength="80" required></label>
     </section>
-    <section aria-labelledby="places-title">
-      <h2 id="places-title">Who plays</h2>
-      <p class="now" id="who"></p>
-      <ol class="places" id="places"></ol>
-      <p class="help" id="watching"></p>
+    <section>
+      <h2>2. When</h2>
+      <div class="when">
+        <label>Day<input name="day" type="date" required></label>
+        <label>From<input name="from" type="time" required></label>
+        <label>To<input name="to" type="time" required></label>
+        <label>Minutes for each player<select name="minutes"><% minutes.forEach((m) => { %><option<% if (m === 10) { %> selected<% } %>><%= m %></option><% }) %></select></label>
+      </div>
+      <p class="preview" id="preview" role="status"></p>
+      <p class="help">Your own time. Visitors see it in theirs. Your computer has to be on, with this page open.</p>
+    </section>
+    <section>
+      <h2>3. A few words to the visitors</h2>
+      <input name="note" aria-label="A few words to the visitors" maxlength="300" placeholder="Optional. For example: the first two levels, use the arrow keys">
+    </section>
+    <div><button class="button go"><%- icon('calendar') %>Announce the premiere</button><p class="help">People can then see it and book a time. You go live later, with another button.</p></div>
+  </form>
+  <div id="desk" hidden>
+    <div class="now"><b id="who"></b><span id="todo"></span></div>
+    <div class="cols">
+      <section aria-label="The game">
+        <iframe class="screen" id="game" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>
+        <div class="row tools">
+          <button class="button go" id="go" type="button"><%- icon('play') %>Go live</button>
+          <button class="button" id="next" type="button"><%- icon('arrow') %>Next player</button>
+          <button class="button" id="restart" type="button"><%- icon('shuffle') %>Restart the game</button>
+          <button class="button" id="stop" type="button"><%- icon('cross') %>End the premiere</button>
+        </div>
+        <p class="help">When you go live, the browser asks what to share. Choose <b>this tab</b>. Only the game is sent, not the rest of the page. A player can only reach the game, never your computer. For every new player the game starts from the beginning.</p>
+      </section>
+      <section aria-labelledby="places-title">
+        <h2 id="places-title">Players</h2>
+        <ol class="places" id="places"></ol>
+        <p class="help" id="watching"></p>
+      </section>
+    </div>
+    <section class="words" id="notes" hidden>
+      <h2>Notes from your players</h2>
+      <ul id="note-list"></ul>
+      <button class="button" id="save-notes" type="button"><%- icon('save') %>Save as a text file</button>
+      <p>Only you can read them. We do not keep them: they are gone when you announce another premiere.</p>
     </section>
   </div>
 </div>
-<script src="/assets/live-link.js" defer></script>
+<%- include('partials/live-scripts') %>
 <script src="/assets/live-game.js" defer></script>
 <script src="/assets/live-host.js" defer></script>
 <%- include('partials/bottom') %>

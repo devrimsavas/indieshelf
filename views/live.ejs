@@ -1,9 +1,14 @@
 <%- include('partials/top') %>
 <div class="wrap live" id="live" data-page="visitor">
-  <p class="news" id="news"></p>
-  <div id="none" hidden><h1>Premieres</h1><p class="lead">Play a game live from its creator's own computer.</p><p class="empty">No premiere is planned yet. <a href="/xxdd/host">Prepare one</a></p></div>
+  <%- include('partials/live-bar', { here: 'show' }) %>
+  <div id="none" hidden>
+    <header><h1>Premieres</h1><p>Play a game live from its creator's own computer, before anybody else.</p></header>
+    <p class="empty">No premiere is announced right now. Do you make games? <a href="/xxdd/host">Show yours</a></p>
+  </div>
   <div id="premiere" hidden>
+    <p class="news" id="news"></p>
     <header><h1 id="title"></h1><p id="when"></p></header>
+    <p class="status" id="message" role="status" data-state=""></p>
     <div class="cols">
       <section aria-label="The game">
         <div class="screen" id="screen" tabindex="-1">
@@ -19,19 +24,27 @@
           <div class="switch" role="group" aria-label="Picture" id="quality" hidden><button type="button" value="smooth" aria-pressed="false">Smooth</button><button type="button" value="sharp" aria-pressed="true">Sharp</button></div>
           <span class="delay" id="delay"></span>
         </div>
+        <form class="words tell" id="tell" hidden>
+          <label for="words">Tell the creator</label>
+          <textarea id="words" rows="2" maxlength="1000" placeholder="What did you like, where did you get stuck, what was unclear?"></textarea>
+          <div class="row"><button class="button"><%- icon('chat') %>Send</button><span class="delay" id="told" role="status"></span></div>
+          <p>It goes to the creator alone, and there is no answer. You can also write after you have played.</p>
+        </form>
         <div class="words" id="note" hidden><h2>From the creator</h2><p></p></div>
-        <div class="words"><h2>Before you play</h2><p>The game runs on its creator's own computer. Your keys travel there and the picture comes back, so a small delay is always there. The farther away you are, the longer it gets. Quick games feel it most. Nothing is recorded.</p></div>
       </section>
       <section aria-labelledby="places-title">
-        <h2 id="places-title">Places, <span id="minutes"></span> minutes each</h2>
+        <h2 id="places-title">Book a time, <span id="minutes"></span> minutes each</h2>
         <label class="name-field" id="name-field">Your name<input id="name" maxlength="24" autocomplete="nickname" placeholder="A nickname is enough"></label>
         <ol class="places" id="places"></ol>
-        <p class="status" id="message" role="status" data-state=""></p>
-        <p class="help">Be here when your time comes. After 2 minutes the place goes to the next person. Everybody else can watch.</p>
       </section>
+    </div>
+    <div class="facts">
+      <div><h2>How it works</h2><p>Book a time and come back to this page then. When it is your turn, press Start playing. You have 2 minutes for that, then the next person gets the turn. Everybody else watches.</p></div>
+      <div><h2>There is a small delay</h2><p>The game runs on its creator's own computer. Your keys travel there and the picture comes back. The farther away you are, the longer it takes, and quick games feel it most.</p></div>
+      <div><h2>If your connection breaks</h2><p>Open this page again in the same tab within 30 seconds and you play on. You need nothing special: no download, no strong graphics card. Nothing is recorded.</p></div>
     </div>
   </div>
 </div>
-<script src="/assets/live-link.js" defer></script>
+<%- include('partials/live-scripts') %>
 <script src="/assets/live.js" defer></script>
 <%- include('partials/bottom') %>
