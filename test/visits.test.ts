@@ -157,7 +157,7 @@ it('hands the HTML and the reply address to Resend', async (t) => {
 it('keeps every game, picture and link when an existing site is updated', () => {
   const db = new Database(':memory:') as DB;
   db.pragma('foreign_keys = ON');
-  migrate(db, migrations.slice(0, -1));
+  migrate(db, migrations.slice(0, migrations.findIndex((m) => m.includes('away_at'))));
   db.exec(`INSERT INTO users (id, email, name, name_key, slug, created_at) VALUES (1, 'a@b.co', 'anna_b', 'anna_b', 'anna_b', '2026-12-28'), (2, 'c@d.co', 'carl_d', 'carl_d', 'carl_d', '2026-12-28')`);
   const game = db.prepare("INSERT INTO games (user_id, genre_id, slug, title, summary, created_at, updated_at) VALUES (?, 1, ?, ?, 'S', '2026-12-28', '2026-12-28')");
   const shot = db.prepare("INSERT INTO screenshots (game_id, file, width, height, position, status, created_at) VALUES (?, ?, 1, 1, 0, ?, '2026-12-28')");

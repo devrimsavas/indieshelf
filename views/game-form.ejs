@@ -35,6 +35,9 @@
     <div class="field"><label>Game name<input name="title" maxlength="100" required value="<%= form.title %>"></label><%- err('title') %></div>
     <div class="field"><label>Genre<%- select('genre', 'Choose a genre', genres.map((g) => [g.id, g.name]), form.genre).replace('<select', '<select required') %></label><%- err('genre') %></div>
     </div>
+    <div class="field" data-chips><label>Tags (optional)<input name="tags" list="known-tags" autocomplete="off" placeholder="pinball, pixel art, funny..." value="<%= form.tags %>"></label>
+      <datalist id="known-tags"><% knownTags.forEach((t) => { %><option value="<%= t %>"></option><% }) %></datalist>
+      <p class="help">Up to 5 words that describe your game. Pick one or write your own, with a comma after each.</p><%- err('tags') %></div>
     <div class="field"><label>How far is it?<%- select('status', 'Not set', Object.entries(STATUSES), form.status).replace('<select', '<select data-stage') %></label><p class="help">A game in development has its own page on the site, and does not need a link yet.</p></div>
     <div class="field making"><fieldset><legend>When should it come out? (optional)</legend><div class="when">
       <%- select('planMonth', 'Month', MONTHS.map((m, i) => [String(i + 1).padStart(2, '0'), m]), form.planMonth).replace('<select', '<select aria-label="Month"') %>
@@ -54,7 +57,7 @@
     <div class="field"><label>One sentence about it<input name="summary" maxlength="120" required value="<%= form.summary %>"></label><p class="help">Shown in search results, 120 characters at most.</p><%- err('summary') %></div>
     <div class="field"><label>How long is one session? (optional)<%- select('session', 'Not set', Object.entries(SESSIONS), form.session) %></label><p class="help">So people can find a game for the time they have.</p></div>
     <div class="field"><label>About the game (optional)<textarea name="about" rows="7" maxlength="5000" placeholder="Write whatever you like: the story, how it plays, why you made it."><%= form.about %></textarea></label><%- err('about') %></div>
-    <div class="field" data-groups><label>Facebook or Instagram groups where you share your game (optional)<input name="groups" list="known-groups" autocomplete="off" placeholder="Group name or link" value="<%= form.groups %>"></label>
+    <div class="field" data-chips><label>Facebook or Instagram groups where you share your game (optional)<input name="groups" list="known-groups" autocomplete="off" placeholder="Group name or link" value="<%= form.groups %>"></label>
       <datalist id="known-groups"><% knownGroups.forEach((g) => { %><option value="<%= g.name %>"></option><% }) %></datalist>
       <p class="help">Put a comma after each one, up to 5.</p><%- err('groups') %></div>
     </section>

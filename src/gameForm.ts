@@ -1,6 +1,7 @@
 // Reads and checks the "Add your game" form.
 import { groupAddress } from './groups.js';
 import { choice, PLATFORMS, PRICES, RIGHTS, SESSIONS, STATUSES, type Platform, type Price, type Rights, type Session, type Status, type Store } from './labels.js';
+import { parseTags, type Tag } from './tags.js';
 import { block, fold, line } from './text.js';
 
 export interface GroupInput { name: string; key: string; url: string | null }
@@ -10,18 +11,18 @@ export interface GameInput {
   platforms: Platform[]; price: Price | null; status: Status | null; session: Session | null;
   engine: string | null; language: string | null; releaseDate: string | null; planned: string | null;
   rights: Rights | null; rightsHolder: string | null;
-  groups: GroupInput[];
+  groups: GroupInput[]; tags: Tag[];
   testers: { note: string; url: string | null } | null; // null = not looking for testers
 }
 
 /** What the form shows: exactly what was typed. */
 export interface GameForm {
-  title: string; summary: string; about: string; genre: string; url: string; url2: string; video: string; platforms: string[];
+  title: string; summary: string; about: string; genre: string; tags: string; url: string; url2: string; video: string; platforms: string[];
   price: string; status: string; session: string; engine: string; language: string; release: string; planMonth: string; planYear: string; rights: string; rightsHolder: string; groups: string; testers: string; testNote: string; testUrl: string;
 }
 export type Errors = Partial<Record<keyof GameForm | 'pictures' | 'own', string>>;
 
-export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', planMonth: '', planYear: '', rights: 'reserved', rightsHolder: '', groups: '', testers: '', testNote: '', testUrl: '' };
+export const EMPTY_FORM: GameForm = { title: '', summary: '', about: '', genre: '', tags: '', url: '', url2: '', video: '', platforms: [], price: '', status: '', session: '', engine: '', language: '', release: '', planMonth: '', planYear: '', rights: 'reserved', rightsHolder: '', groups: '', testers: '', testNote: '', testUrl: '' };
 export const MAX_GROUPS = 5;
 export const PLAN_YEARS = 6;
 
@@ -69,7 +70,7 @@ function isDate(value: string): boolean {
 
 export function readGameForm(body: Record<string, unknown>, genreIds: number[]): { form: GameForm; errors: Errors; game: GameInput } {
   const form: GameForm = {
-    title: line(body.title), summary: line(body.summary), about: block(body.about), genre: line(body.genre),
+    title: line(body.title), summary: line(body.summary), about: block(body.about), genre: line(body.genre), tags: block(body.tags),
     url: line(body.url), url2: line(body.url2), video: line(body.video),
     platforms: [body.platforms].flat().filter((p): p is string => typeof p === 'string'),
     price: line(body.price), status: line(body.status), session: line(body.session), engine: line(body.engine), language: line(body.language),
@@ -110,6 +111,8 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
   if (form.testers && form.testNote.length > 200) errors.testNote = 'Keep it under 200 characters.';
   const groups = parseGroups(form.groups);
   if (typeof groups === 'string') errors.groups = groups;
+  const tags = parseTags(form.tags);
+  if (typeof tags === 'string') errors.tags = tags;
 
   return {
     form, errors,
@@ -120,7 +123,7 @@ export function readGameForm(body: Record<string, unknown>, genreIds: number[]):
       engine: form.engine || null, language: form.language || null, releaseDate: (!making && form.release) || null,
       planned: making && form.planYear ? form.planYear + (form.planMonth && `-${form.planMonth}`) : null,
       rights: choice(RIGHTS, form.rights), rightsHolder: form.rightsHolder || null,
-      groups: typeof groups === 'string' ? [] : groups,
+      groups: typeof groups === 'string' ? [] : groups, tags: typeof tags === 'string' ? [] : tags,
       testers: form.testers ? { note: form.testNote, url: testLink?.url ?? null } : null,
     },
   };

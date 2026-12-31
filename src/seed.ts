@@ -41,7 +41,7 @@ for (const g of JSON.parse(readFileSync(file('games.json'), 'utf8')) as SeedGame
   for (const name of g.pictures) pictures.push(await store.save(readFileSync(file(`pictures/${name}`))));
   const slug = createGame(db, userId, {
     title: g.title, summary: g.summary, about: g.about, genreId: genreIds.get(g.genre)!, links: g.links.map((l) => parseLink(l)!), video: null, session: null,
-    platforms: g.platforms, price: null, status: g.status, engine: g.engine, language: g.language, releaseDate: g.releaseDate, planned: null, rights: 'reserved', rightsHolder: null, groups: [], testers: null,
+    platforms: g.platforms, price: null, status: g.status, engine: g.engine, language: g.language, releaseDate: g.releaseDate, planned: null, rights: 'reserved', rightsHolder: null, groups: [], tags: [], testers: null,
   }, pictures);
   db.prepare("UPDATE screenshots SET status = 'approved', reviewed_at = ? WHERE game_id = (SELECT id FROM games WHERE slug = ?)").run(new Date().toISOString(), slug);
   added++;

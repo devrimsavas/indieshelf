@@ -6,6 +6,7 @@ import { findOrAddGroup } from './groups.js';
 import { ENGINES, plannedFor, type Sort } from './labels.js';
 import type { Picture } from './pictures.js';
 import { isTesting, setTesting, testingSince } from './testing.js';
+import { tagsOf, writeTags } from './tags.js';
 import { fold, slugify } from './text.js';
 import { hash, secret } from './users.js';
 
@@ -14,7 +15,7 @@ export interface GameCard {
   genre: string; creator: string; creator_slug: string; platforms: string[]; picture: string | null; waiting: boolean; rejected: boolean; saved: boolean; testing: boolean; test_note: string; away_at: string | null;
 }
 export interface Shot { id: number; file: string; width: number; height: number; status: 'pending' | 'approved' | 'rejected'; reject_reason: string | null; replaces_id: number | null }
-export interface Filters { q?: string; genre?: string; platform?: string; price?: string; store?: string; status?: string; session?: string; engine?: string; creator?: string; group?: string; since?: string }
+export interface Filters { q?: string; genre?: string; platform?: string; price?: string; store?: string; status?: string; session?: string; engine?: string; creator?: string; group?: string; tag?: string; since?: string }
 export interface GameRow {
   id: number; user_id: number; genre_id: number; slug: string; title: string; summary: string; about: string; dev_status: string | null; price_type: string | null;
   engine: string | null; language: string | null; release_date: string | null; planned_release: string | null; video: string | null; session_length: string | null; rights: string | null; rights_holder: string | null; testers_wanted_at: string | null; test_note: string; test_url: string | null; created_at: string; hidden_at: string | null; away_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
@@ -91,7 +92,7 @@ export function searchGames(db: DB, viewer: number, f: Filters, sort: Sort, page
   const params: Record<string, unknown> = {};
   const add = (value: string | undefined, name: string, sql: string): void => { if (value) { where.push(sql); params[name] = value; } };
   fold(f.q ?? '').split(/\s+/).filter(Boolean).slice(0, 8).forEach((word, i) => {
-    add(`%${word.replace(/[\\%_]/g, '\\$&')}%`, `word${i}`, `fold(g.title || ' ' || g.summary || ' ' || g.about || ' ' || u.name || ' ' || gr.name) LIKE @word${i} ESCAPE '\\'`);
+    add(`%${word.replace(/[\\%_]/g, '\\$&')}%`, `word${i}`, `fold(g.title || ' ' || g.summary || ' ' || g.about || ' ' || u.name || ' ' || gr.name || ' ' || coalesce((SELECT group_concat(name, ' ') FROM game_tags WHERE game_id = g.id), '')) LIKE @word${i} ESCAPE '\\'`);
   });
   add(f.genre, 'genre', 'gr.slug = @genre');
   add(f.platform, 'platform', 'EXISTS (SELECT 1 FROM game_platforms WHERE game_id = g.id AND platform = @platform)');
@@ -102,6 +103,7 @@ export function searchGames(db: DB, viewer: number, f: Filters, sort: Sort, page
   add(f.engine && fold(f.engine), 'engine', "(fold(g.engine) = @engine OR substr(fold(g.engine), 1, length(@engine) + 1) = @engine || ' ')");
   add(f.creator, 'creator', 'u.slug = @creator');
   add(f.group, 'group', 'EXISTS (SELECT 1 FROM game_groups gg JOIN social_groups s ON s.id = gg.group_id WHERE gg.game_id = g.id AND s.slug = @group)');
+  add(f.tag, 'tag', 'EXISTS (SELECT 1 FROM game_tags WHERE game_id = g.id AND key = @tag)');
   add(f.since, 'since', 'g.created_at >= @since');
   const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const total = db.prepare(`SELECT count(*) FROM public_games g JOIN users u ON u.id = g.user_id JOIN genres gr ON gr.id = g.genre_id${filter}`).pluck().get(params) as number;
@@ -131,6 +133,7 @@ export function findGame(db: DB, slug: string, viewer?: { id: number; role: stri
     platforms: db.prepare('SELECT platform FROM game_platforms WHERE game_id = ?').pluck().all(game.id) as string[],
     links: db.prepare('SELECT store, url FROM game_links WHERE game_id = ? ORDER BY position').all(game.id) as { store: string; url: string }[],
     groups: db.prepare('SELECT s.name, s.slug, s.url FROM social_groups s JOIN game_groups gg ON gg.group_id = s.id WHERE gg.game_id = ? ORDER BY s.name_key').all(game.id) as { name: string; slug: string; url: string | null }[],
+    tags: tagsOf(db, game.id),
     pictures: ownPictures(db, game.id),
   };
 }
@@ -144,6 +147,7 @@ function writeDetails(db: DB, gameId: number | bigint, game: GameInput): void {
   game.links.forEach((l, i) => db.prepare('INSERT INTO game_links (game_id, store, url, position) VALUES (?, ?, ?, ?)').run(gameId, l.store, l.url, i));
   game.platforms.forEach((p) => db.prepare('INSERT INTO game_platforms (game_id, platform) VALUES (?, ?)').run(gameId, p));
   for (const g of game.groups) db.prepare('INSERT OR IGNORE INTO game_groups (game_id, group_id) VALUES (?, ?)').run(gameId, findOrAddGroup(db, g));
+  writeTags(db, gameId, game.tags ?? []); // a game filled in before there were tags has none
 }
 
 function freeSlug(db: DB, title: string): string {
@@ -207,7 +211,7 @@ export function removePicture(db: DB, id: number): string[] {
 export function toForm(game: GamePage): GameForm {
   const plan = plannedFor(game.planned_release) ? game.planned_release! : ''; // a plan whose time has passed starts empty
   return {
-    title: game.title, summary: game.summary, about: game.about, genre: String(game.genre_id), url: game.links[0]?.url ?? '', url2: game.links[1]?.url ?? '', video: game.video ?? '',
+    title: game.title, summary: game.summary, about: game.about, genre: String(game.genre_id), tags: game.tags.map((t) => t.name).join(', '), url: game.links[0]?.url ?? '', url2: game.links[1]?.url ?? '', video: game.video ?? '',
     platforms: game.platforms, price: game.price_type ?? '', status: game.dev_status ?? '', session: game.session_length ?? '', engine: game.engine ?? '', language: game.language ?? '',
     release: game.release_date ?? '', planYear: plan.slice(0, 4), planMonth: plan.slice(5), rights: game.rights ?? '', rightsHolder: game.rights_holder ?? '', groups: game.groups.map((g) => g.name).join(', '),
     testers: isTesting(game.testers_wanted_at) ? 'yes' : '', testNote: game.test_note, testUrl: game.test_url ?? '',

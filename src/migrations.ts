@@ -308,4 +308,15 @@ export const migrations: string[] = [
   ALTER TABLE games ADD COLUMN shelf_mail_at TEXT;
   UPDATE games SET shelf_mail_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id IN (SELECT game_id FROM screenshots WHERE status = 'approved');
   `,
+  `
+  -- A few words the creator picks to describe a game. The key is the same for "Rogue-like" and "roguelike".
+  CREATE TABLE game_tags (
+    game_id  INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    key      TEXT NOT NULL,
+    name     TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 30),
+    position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (game_id, key)
+  ) WITHOUT ROWID;
+  CREATE INDEX game_tags_key ON game_tags (key);
+  `,
 ];

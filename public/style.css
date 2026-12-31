@@ -395,3 +395,10 @@ form:not(:has([value=in_development]:checked)) .making, form:has([value=in_devel
 .days .none { fill: var(--line); }
 .visits figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .visits > .help { margin: 20px 0; }
+
+/* Tags on the page of a game. */
+.game-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.game-tags li { display: flex; align-items: center; gap: 4px; }
+.game-tags a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: inherit; font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
+.game-tags a:hover { background: var(--soft); }
+.game-tags button { padding: 2px 8px; border: 0; background: none; color: var(--muted); cursor: pointer; }

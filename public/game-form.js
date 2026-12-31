@@ -45,39 +45,41 @@
     });
   }
 
-  // Turns the comma separated groups into tags. The form still sends one plain text field.
-  const field = document.querySelector('[data-groups]');
-  const input = field.querySelector('input');
-  const sent = document.createElement('input');
-  sent.type = 'hidden';
-  sent.name = input.name;
-  input.removeAttribute('name');
-  const tags = document.createElement('div');
-  tags.className = 'row chips';
-  field.append(sent, tags);
-  let list = [];
+  // Tags and groups: turns what is separated by commas into buttons. The form still sends one plain text field.
+  for (const field of document.querySelectorAll('[data-chips]')) {
+    const input = field.querySelector('input');
+    const sent = document.createElement('input');
+    sent.type = 'hidden';
+    sent.name = input.name;
+    input.removeAttribute('name');
+    const chips = document.createElement('div');
+    chips.className = 'row chips';
+    field.append(sent, chips);
+    let list = [];
 
-  const draw = () => {
-    sent.value = [...list, input.value.trim()].filter(Boolean).join(', ');
-    tags.replaceChildren(...list.map((name) => {
-      const tag = document.createElement('button');
-      tag.type = 'button';
-      tag.className = 'chip';
-      tag.textContent = name;
-      tag.setAttribute('aria-label', `Remove ${name}`);
-      tag.addEventListener('click', () => { list = list.filter((n) => n !== name); draw(); input.focus(); });
-      return tag;
-    }));
-  };
-  const take = () => {
-    for (const name of input.value.split(',').map((n) => n.trim()).filter(Boolean)) {
-      if (list.length < 5 && !list.some((n) => n.toLowerCase() === name.toLowerCase())) list.push(name);
-    }
-    input.value = '';
-    draw();
-  };
-  input.addEventListener('input', () => { if (input.value.includes(',')) take(); else draw(); });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); take(); } });
-  input.addEventListener('blur', take);
-  take();
+    const draw = () => {
+      sent.value = [...list, input.value.trim()].filter(Boolean).join(', ');
+      chips.replaceChildren(...list.map((name) => {
+        const tag = document.createElement('button');
+        tag.type = 'button';
+        tag.className = 'chip';
+        tag.textContent = name;
+        tag.setAttribute('aria-label', `Remove ${name}`);
+        tag.addEventListener('click', () => { list = list.filter((n) => n !== name); draw(); input.focus(); });
+        return tag;
+      }));
+    };
+    const take = () => {
+      for (const name of input.value.split(',').map((n) => n.trim()).filter(Boolean)) {
+        if (list.length < 5 && !list.some((n) => n.toLowerCase() === name.toLowerCase())) list.push(name);
+      }
+      input.value = '';
+      draw();
+    };
+    // "insertReplacementText": one was picked from the list, so there is no comma to wait for.
+    input.addEventListener('input', (e) => { if (input.value.includes(',') || e.inputType === 'insertReplacementText') take(); else draw(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); take(); } });
+    input.addEventListener('blur', take);
+    take();
+  }
 })();

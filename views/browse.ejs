@@ -4,7 +4,7 @@
 <section class="finder"><div class="wrap"><h1 class="hidden">All games</h1><%- include('partials/search') %></div></section>
 <form class="filters" action="/games" data-auto-submit>
   <div class="wrap">
-    <% ['q', 'genre', 'creator', 'group'].filter((k) => filters[k]).forEach((k) => { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% }) %>
+    <% ['q', 'genre', 'creator', 'group', 'tag'].filter((k) => filters[k]).forEach((k) => { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% }) %>
     <label>Plays on<select name="platform"><option value="">Any platform</option><%- options(Object.entries(PLATFORMS), filters.platform) %></select></label>
     <label>One session<select name="session"><option value="">Any length</option><%- options(Object.entries(SESSIONS), filters.session) %></select></label>
     <label>Price<select name="price"><option value="">Any price</option><%- options(Object.entries(PRICES), filters.price) %></select></label>
@@ -19,7 +19,7 @@
 <div class="wrap page">
   <section>
     <div class="head">
-      <div><h2><%= total === 1 ? '1 game' : `${total} games` %><%= creator ? ` by ${creator.name}` : '' %><%= group ? ` shared in ${group.name}` : '' %></h2>
+      <div><h2><%= total === 1 ? '1 game' : `${total} games` %><%= creator ? ` by ${creator.name}` : '' %><%= group ? ` shared in ${group.name}` : '' %><%= tag ? ` tagged ${tag}` : '' %></h2>
         <% if (sort === 'random' && total > 1) { %><p>In random order, so every game gets the same chance. <a href="<%= address({ sort: 'added' }) %>">Show newest first</a></p><% } %>
         <p><%= pages > 1 ? `Page ${page} of ${pages}` : '' %><% if (filtered) { %> <a href="/games">Clear all filters</a><% } %></p></div>
       <div class="row">

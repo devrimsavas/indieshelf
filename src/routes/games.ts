@@ -13,6 +13,7 @@ import { choice, PLATFORMS, PRICES, SESSIONS, SORTS, STATUSES, STORES } from '..
 import { BadPicture, MAX_PICTURE_MB, MAX_PICTURES, type Picture, type PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
 import { backTo, requireUser, setDraftCookie } from '../session.js';
+import { knownTags, removeTag, tagKey, tagName } from '../tags.js';
 import { isTesting, TESTING_DAYS } from '../testing.js';
 import { block, line } from '../text.js';
 import { readUpload, uploadedFiles as files } from '../upload.js';
@@ -67,7 +68,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     const filters: Filters = {
       q: get('q'), genre: get('genre'), platform: choice(PLATFORMS, req.query.platform) ?? '', price: choice(PRICES, req.query.price) ?? '', session: choice(SESSIONS, req.query.session) ?? '',
       store: choice(STORES, req.query.store) ?? '', status: choice(STATUSES, req.query.status) ?? '', engine: get('engine'),
-      creator: get('creator'), group: get('group'), since: /^\d{4}-\d\d-\d\d$/.test(since) ? since : '',
+      creator: get('creator'), group: get('group'), tag: tagKey(get('tag')), since: /^\d{4}-\d\d-\d\d$/.test(since) ? since : '',
     };
     const sort = choice(SORTS, req.query.sort) ?? 'random';
     const mix = mixOf(req);
@@ -81,6 +82,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
       title: 'All games', ...result, filters, sort, address, mix: sort === 'random' ? mix : '', genres: genres(db), engines: engines(db), q: filters.q, genre: filters.genre,
       creator: filters.creator ? findCreator(db, filters.creator, viewer(req)) : undefined,
       group: filters.group ? allGroups(db).find((g) => g.slug === filters.group) : undefined,
+      tag: filters.tag ? tagName(db, filters.tag) ?? filters.tag : '',
       filtered: Object.values(filters).some(Boolean),
     });
   });
@@ -124,6 +126,12 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   });
   router.get('/games/:slug/visits', game, ownGame, (req, res) => res.render('visits', { title: `Visits: ${req.game!.title}`, g: req.game!, visits: visitsOf(db, req.game!) }));
 
+  router.post('/games/:slug/tags/:key/remove', game, (req, res, next) => {
+    if (req.user?.role !== 'admin') return next();
+    removeTag(db, req.game!.id, String(req.params.key));
+    return res.redirect(303, `/games/${encodeURIComponent(req.game!.slug)}`);
+  });
+
   router.post('/games/:slug/save', game, requireUser, (req, res) => {
     toggleSavedGame(db, viewer(req), req.game!.id);
     res.redirect(303, backTo(req, `/games/${encodeURIComponent(req.game!.slug)}`));
@@ -153,7 +161,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const showForm = (res: Response, status: number, data: { form: GameForm; errors?: Errors; game?: GamePage; notice?: string }): void => {
     res.status(status).render('game-form', {
       title: data.game ? 'Change your game' : 'Add your game', errors: {}, game: null, notice: '', ...data,
-      genres: genres(db), knownGroups: allGroups(db), engines: engines(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS, planYears: PLAN_YEARS,
+      genres: genres(db), knownGroups: allGroups(db), knownTags: knownTags(db), engines: engines(db), maxPictures: MAX_PICTURES, maxMb: MAX_PICTURE_MB, testingDays: TESTING_DAYS, planYears: PLAN_YEARS,
     });
   };
 
