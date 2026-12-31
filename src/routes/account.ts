@@ -3,6 +3,7 @@ import { Router, type Request, type Response } from 'express';
 import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { findDraft, publishDraft } from '../games.js';
+import { newsKey, setNews } from '../letters.js';
 import type { SendMail } from '../mailer.js';
 import { signInMail } from '../mails.js';
 import { checkName, cleanName, NAME_MAX, NAME_MIN } from '../names.js';
@@ -88,9 +89,22 @@ export function accountRoutes(db: DB, config: Config, sendMail: SendMail, pictur
   });
 
   const showAccount = (res: Response, status: number, form: Record<string, unknown>) =>
-    res.status(status).render('account', { title: 'Your account', nameCheck: null, saved: false, deleteError: '', min: NAME_MIN, max: NAME_MAX, ...form });
+    res.status(status).render('account', { title: 'Your account', news: !db.prepare('SELECT news_off_at FROM users WHERE id = ?').pluck().get((res.locals.user as { id: number }).id), nameCheck: null, saved: false, deleteError: '', min: NAME_MIN, max: NAME_MAX, ...form });
 
   router.get('/account', requireUser, (req, res) => showAccount(res, 200, { name: req.user!.name }));
+
+  router.post('/account/news', requireUser, (req: Request, res: Response) => {
+    setNews(db, newsKey(db, req.user!.id), req.body?.news === 'on');
+    res.redirect(303, '/account');
+  });
+
+  // The link under every news email. Opening it changes nothing, because mail programs open links to check them.
+  router.get('/news/stop', (req, res) => { res.render('news-stop', { title: 'News by email', key: text(req.query.key), done: null }); });
+  router.post('/news/stop', (req, res) => {
+    const key = text(req.query.key), on = req.body?.news === 'on';
+    if (!setNews(db, key, on)) return res.status(404).render('message', { title: 'This link does not work', text: 'Sign in and stop the news on your account page, or write to us.', action: { href: '/account', label: 'Your account' } });
+    return res.render('news-stop', { title: 'News by email', key, done: on ? 'on' : 'off' });
+  });
 
   router.post('/account/name', requireUser, (req: Request, res: Response) => {
     const name = cleanName(text(req.body?.name));

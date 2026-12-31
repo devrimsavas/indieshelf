@@ -2,6 +2,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import { fileURLToPath } from 'node:url';
 import type { Config } from './config.js';
 import type { DB } from './db.js';
+import { letterPost } from './letters.js';
 import type { SendMail } from './mailer.js';
 import { initials, platformOf } from './groups.js';
 import { copyrightLine, FEEDBACK_KINDS, MONTHS, plannedFor, PLATFORMS, PRICES, RIGHTS, SESSIONS, SORTS, STATUSES, STORES } from './labels.js';
@@ -21,9 +22,9 @@ import { niceDate } from './text.js';
 const path = (relative: string): string => fileURLToPath(new URL(`../${relative}`, import.meta.url));
 
 // Not counted: the admin's own pages, and the sign-in link, account, test answer and visits pages, which are nobody else's business.
-const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify)(\/|$)|^\/games\/[^/]+\/visits\/?$/i;
+const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify|news\/stop)(\/|$)|^\/games\/[^/]+\/visits\/?$/i;
 
-export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore): Express {
+export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore, post: () => Promise<void> = letterPost(db, config, sendMail, 0)): Express {
   const app = express();
   const counterOrigin = config.visitCounter ? ` ${new URL(config.visitCounter).origin}` : '';
   app.disable('x-powered-by');
@@ -73,7 +74,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(groupRoutes(db, config, pictures));
   app.use(pageRoutes(db));
   app.use(LIVE_PATH, liveRoutes(config));
-  app.use('/admin', adminRoutes(db, config, sendMail));
+  app.use('/admin', adminRoutes(db, config, sendMail, post));
 
   app.use((_req, res) => { res.status(404).render('message', { title: 'Page not found', text: 'There is nothing at this address.', action: { href: '/', label: 'Go to the front page' } }); });
   app.use((error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {

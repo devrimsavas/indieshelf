@@ -7,6 +7,10 @@
     <%- include('partials/name-field', { optional: false }) %>
     <button class="button go big"><%- icon("check") %>Save name</button>
   </form>
+  <form class="gap" method="post" action="/account/news">
+    <p><%= news ? 'Now and then we email you what is new on the site.' : 'You get no news from us by email. Sign-in links still come.' %></p>
+    <button class="button" name="news" value="<%= news ? 'off' : 'on' %>"><%= news ? 'Stop the news' : 'Send me the news' %></button>
+  </form>
   <form class="gap" method="post" action="/logout"><button class="button">Sign out</button></form>
   <section class="danger">
     <h2>Delete my account</h2>

@@ -1,0 +1,7 @@
+<%- include('partials/top') %>
+<div class="wrap narrow">
+  <h1><%= done === 'off' ? 'No more news' : done === 'on' ? 'You get the news again' : 'Stop the news?' %></h1>
+  <p class="lead"><%= done === 'off' ? 'We will not email you news any more. Your account and your games stay as they are.' : done === 'on' ? 'We email you when something is new on the site. Not often.' : 'Then we no longer email you what is new on the site. Sign-in links still come.' %></p>
+  <form method="post" action="/news/stop?key=<%= encodeURIComponent(key) %>"><% if (done === 'off') { %><button class="button" name="news" value="on">That was a mistake, send them again</button><% } else { %><button class="button go big" name="news" value="off">Stop the news</button><% } %></form>
+</div>
+<%- include('partials/bottom') %>

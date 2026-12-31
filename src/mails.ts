@@ -8,9 +8,9 @@ type Part = string | { button: string; href: string } | { link: string; href: st
 
 const escape = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function write(config: Config, to: string, subject: string, parts: Part[]): Mail {
-  const all: Part[] = [...parts, 'Devrim\nIndie Shelf'];
-  const text = all.map((p) => (typeof p === 'string' ? p : 'quote' in p ? `  ${p.quote}` : `${'button' in p ? p.button : p.link}:\n${p.href}`)).join('\n\n');
+function write(config: Config, to: string, subject: string, parts: Part[], after: Part[] = []): Mail {
+  const all: Part[] = [...parts, 'Devrim\nIndie Shelf', ...after];
+  const text = all.map((p) => (typeof p === 'string' ? p : 'quote' in p ? `  ${p.quote}` : 'link' in p && p.href.endsWith(`://${p.link}`) ? p.href : `${'button' in p ? p.button : p.link}:\n${p.href}`)).join('\n\n');
   const html = all.map((p) => {
     if (typeof p === 'string') return `<p style="margin:0 0 18px">${escape(p).replace(/\n/g, '<br>')}</p>`;
     if ('quote' in p) return `<p style="margin:0 0 18px;padding:12px 16px;background:#e6dfcf;border-radius:8px"><strong>${escape(p.quote)}</strong></p>`;
@@ -59,4 +59,22 @@ export function onTheShelfMail(config: Config, g: ShelvedGame): Mail {
     'You can change, hide or delete the game whenever you want.',
     writeBack(config, 'Is something wrong or missing?'),
   ]);
+}
+
+/** News from the admin. An address on its own line becomes a link. `key` is for the link that stops the news, null in a letter to one person. */
+export function letterMail(config: Config, to: { email: string; name: string }, letter: { subject: string; body: string }, key: string | null): Mail {
+  const hello = /^developer\d+$/.test(to.name) ? 'Hi,' : `Hi ${to.name},`;
+  const parts = letter.body.split(/\n{2,}/).flatMap((block): Part[] => {
+    const out: Part[] = [];
+    let lines: string[] = [];
+    const flush = (): void => { if (lines.length) out.push(lines.join('\n')); lines = []; };
+    for (const line of block.split('\n')) {
+      if (/^https?:\/\/\S+$/.test(line.trim())) { flush(); out.push({ link: line.trim().replace(/^https?:\/\//, ''), href: line.trim() }); } else if (line.trim()) lines.push(line);
+    }
+    flush();
+    return out;
+  });
+  const stop = `${config.appUrl}/news/stop?key=${key}`;
+  const mail = write(config, to.email, letter.subject, [hello, ...parts, writeBack(config, 'Want to answer?')], key ? ['You get this because you are a member of Indie Shelf.', { link: 'Stop these emails', href: stop }] : []);
+  return key ? { ...mail, headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : mail;
 }

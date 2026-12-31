@@ -162,7 +162,7 @@ it('keeps every game, picture and link when an existing site is updated', () => 
   const game = db.prepare("INSERT INTO games (user_id, genre_id, slug, title, summary, created_at, updated_at) VALUES (?, 1, ?, ?, 'S', '2026-12-28', '2026-12-28')");
   const shot = db.prepare("INSERT INTO screenshots (game_id, file, width, height, position, status, created_at) VALUES (?, ?, 1, 1, 0, ?, '2026-12-28')");
   for (let i = 1; i <= 5; i++) { game.run(i % 2 + 1, `g${i}`, `Game ${i}`); shot.run(i, String(i).repeat(32), i === 5 ? 'pending' : 'approved'); }
-  const all = () => JSON.stringify([db.prepare('SELECT id, user_id, slug, title, summary FROM games ORDER BY id').all(), db.prepare('SELECT * FROM screenshots ORDER BY id').all(), db.prepare('SELECT * FROM users ORDER BY id').all()]);
+  const all = () => JSON.stringify([db.prepare('SELECT id, user_id, slug, title, summary FROM games ORDER BY id').all(), db.prepare('SELECT * FROM screenshots ORDER BY id').all(), db.prepare('SELECT id, email, name, name_key, slug, role, created_at, last_login, blocked_at FROM users ORDER BY id').all()]);
   const before = all();
   migrate(db);
   assert.equal(all(), before);

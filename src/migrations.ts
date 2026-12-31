@@ -319,4 +319,24 @@ export const migrations: string[] = [
   ) WITHOUT ROWID;
   CREATE INDEX game_tags_key ON game_tags (key);
   `,
+  `
+  -- News from the admin. The key is in the link that stops it, so nobody has to sign in for that.
+  ALTER TABLE users ADD COLUMN news_off_at TEXT;
+  ALTER TABLE users ADD COLUMN news_key TEXT;
+  CREATE UNIQUE INDEX users_news_key ON users (news_key);
+  CREATE TABLE letters (
+    id         INTEGER PRIMARY KEY,
+    subject    TEXT NOT NULL CHECK (length(subject) BETWEEN 1 AND 120),
+    body       TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 10000),
+    to_user    INTEGER REFERENCES users (id) ON DELETE CASCADE, -- empty for a letter to everybody
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE letter_mails (
+    letter_id INTEGER NOT NULL REFERENCES letters (id) ON DELETE CASCADE,
+    user_id   INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    sent_at   TEXT,
+    tries     INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (letter_id, user_id)
+  ) WITHOUT ROWID;
+  `,
 ];

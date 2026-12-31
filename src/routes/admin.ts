@@ -4,13 +4,14 @@ import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { approveRequest, GROUP_REASONS, reopenRequest } from '../groups.js';
 import { REJECT_REASONS } from '../labels.js';
+import { newsKey, newsReaders, readers, sendLetter, sentLetters, type Letter } from '../letters.js';
 import type { SendMail } from '../mailer.js';
-import { onTheShelfMail, type ShelvedGame } from '../mails.js';
+import { letterMail, onTheShelfMail, type ShelvedGame } from '../mails.js';
 import { rateLimiter } from '../rateLimit.js';
 import { readSessionId, setSessionCookie } from '../session.js';
 import { endSession, signInAdmin } from '../users.js';
 
-const TABS = ['pictures', 'reports', 'groups', 'members', 'blocked', 'feedback'] as const;
+const TABS = ['pictures', 'reports', 'groups', 'members', 'letters', 'blocked', 'feedback'] as const;
 type Tab = (typeof TABS)[number];
 
 // What each action says afterwards, and the action that takes it back.
@@ -54,12 +55,13 @@ export function adminTodo(db: DB): Record<Tab, number> {
     reports: count(REPORTS) + count(ANSWERS),
     groups: count(REQUESTS),
     members: count('FROM users'),
+    letters: newsReaders(db),
     blocked: count('FROM users WHERE blocked_at IS NOT NULL') + count('FROM games WHERE hidden_at IS NOT NULL'),
     feedback: count('FROM feedback WHERE closed_at IS NULL'),
   };
 }
 
-export function adminRoutes(db: DB, config: Config, sendMail: SendMail): Router {
+export function adminRoutes(db: DB, config: Config, sendMail: SendMail, post: () => Promise<void>): Router {
   const router = Router();
   const triesPerIp = rateLimiter(10, 15 * 60_000);
 
@@ -80,13 +82,13 @@ export function adminRoutes(db: DB, config: Config, sendMail: SendMail): Router 
     return req.method === 'GET' ? showDoor(res, 401) : next('router');
   });
 
-  router.get('/', (req, res) => {
-    const tab = TABS.find((t) => t === req.query.tab) ?? 'pictures';
+  const showDesk = (req: Request, res: Response, status = 200, draft: { subject?: string; body?: string; to?: number | null; check?: { text: string; to: string; count: number }; error?: string; said?: string } = {}): void => {
+    const tab = req.method === 'POST' ? 'letters' : TABS.find((t) => t === req.query.tab) ?? 'pictures';
     const all = (on: Tab, sql: string): unknown[] => (tab === on ? db.prepare(sql).all() : []);
     const [kind = '', id = ''] = String(req.query.of ?? '').split('.');
     const done = Object.hasOwn(DONE, `${kind}/${String(req.query.did)}`) ? DONE[`${kind}/${String(req.query.did)}`] : undefined;
     const name = done && (db.prepare(NAMES[kind]!).pluck().get(Number(id)) as string | undefined);
-    res.render('admin', {
+    res.status(status).render('admin', {
       title: 'Admin', tab, counts: adminTodo(db), reasons: REJECT_REASONS, groupReasons: GROUP_REASONS,
       notice: done && name ? { text: done.text(name), undo: `/admin/${kind}/${Number(id)}/${done.undo}` } : null,
       pictures: all('pictures', `SELECT s.id, s.file, s.width, s.height, s.replaces_id, g.title, g.slug, g.summary, u.id AS user_id, u.name AS creator, u.role ${PENDING} ORDER BY s.created_at, s.id LIMIT 20`),
@@ -94,13 +96,48 @@ export function adminRoutes(db: DB, config: Config, sendMail: SendMail): Router 
       answers: all('reports', `SELECT a.id, a.name, a.answers, a.comment, a.created_at, g.title, g.slug, u.id AS user_id, u.name AS sender, u.role ${ANSWERS} ORDER BY a.reported_at LIMIT 50`),
       requests: all('groups', `SELECT r.*, u.name AS sender, u.email AS sender_email, u.role ${REQUESTS} ORDER BY r.created_at LIMIT 50`),
       listings: all('groups', 'SELECT id, name, url, about, emblem FROM social_groups WHERE listed_at IS NOT NULL ORDER BY name_key'),
-      members: all('members', `SELECT u.id AS user_id, u.name, u.slug, u.email, u.role, u.created_at, u.last_login, u.blocked_at, (SELECT count(*) FROM games WHERE user_id = u.id) AS games
+      draft: { to: Number(req.query.to) || null, said: req.query.sent ? 'It is on its way. How far it got is in the list below.' : '', ...draft },
+      everybody: newsReaders(db), readers: tab === 'letters' ? readers(db) : [], letters: tab === 'letters' ? sentLetters(db) : [],
+      members: all('members', `SELECT u.id AS user_id, u.name, u.slug, u.email, u.role, u.created_at, u.last_login, u.blocked_at, u.news_off_at, (SELECT count(*) FROM games WHERE user_id = u.id) AS games
         FROM users u ORDER BY u.created_at DESC, u.id DESC LIMIT 500`),
       logins: all('members', 'SELECT r.email, r.asked_at, r.times, r.sent, u.name FROM login_requests r LEFT JOIN users u ON u.email = r.email ORDER BY r.asked_at DESC LIMIT 200'),
       users: all('blocked', 'SELECT id, name, blocked_at FROM users WHERE blocked_at IS NOT NULL ORDER BY blocked_at DESC'),
       games: all('blocked', 'SELECT g.id, g.title, g.slug, g.hidden_at, u.name AS creator FROM games g JOIN users u ON u.id = g.user_id WHERE g.hidden_at IS NOT NULL ORDER BY g.hidden_at DESC'),
       feedback: all('feedback', 'SELECT f.*, u.name FROM feedback f LEFT JOIN users u ON u.id = f.user_id WHERE f.closed_at IS NULL ORDER BY f.created_at DESC LIMIT 100'),
     });
+  };
+  router.get('/', (req, res) => showDesk(req, res));
+
+  // ---- letters: first look at it, then send it
+  const readLetter = (req: Request): Letter & { error: string } => {
+    const subject = text(req.body?.subject).replace(/\s+/g, ' ').trim();
+    const body = text(req.body?.body).replace(/\r\n?/g, '\n').trim();
+    const to = Number(req.body?.to) || null;
+    const error = !subject || !body ? 'Write a subject and a message.' : subject.length > 120 ? 'The subject is too long: 120 characters at most.' : body.length > 10_000 ? 'The message is too long: 10,000 characters at most.'
+      : to !== null && !readers(db).some((r) => r.id === to) ? 'This member is not here any more.' : to === null && !newsReaders(db) ? 'There is nobody to send it to.' : '';
+    return { subject, body, to, error };
+  };
+  const look = (letter: Letter): { text: string; to: string; count: number } => {
+    const one = letter.to === null ? null : readers(db).find((r) => r.id === letter.to)!;
+    return { text: letterMail(config, { email: '', name: one?.name ?? 'name' }, letter, one ? null : 'their-own-key').text, to: one?.name ?? 'all members', count: one ? 1 : newsReaders(db) };
+  };
+  router.post('/letters/check', (req, res) => {
+    const letter = readLetter(req);
+    showDesk(req, res, letter.error ? 400 : 200, letter.error ? letter : { ...letter, check: look(letter) });
+  });
+  router.post('/letters/test', async (req, res) => {
+    const letter = readLetter(req);
+    if (letter.error) return showDesk(req, res, 400, letter);
+    let said = `A test is on its way to ${req.user!.email}. Nobody else got it.`;
+    try { await sendMail(letterMail(config, req.user!, letter, letter.to === null ? newsKey(db, req.user!.id) : null)); } catch (e) { console.error('[mail]', e); said = 'The test could not be sent. The reason is in the log of the server.'; }
+    return showDesk(req, res, 200, { ...letter, check: look(letter), said });
+  });
+  router.post('/letters/send', (req, res) => {
+    const letter = readLetter(req);
+    if (letter.error) return showDesk(req, res, 400, letter);
+    if (sendLetter(db, letter) === null) return showDesk(req, res, 409, { ...letter, error: 'You sent exactly this a few minutes ago. It was not sent again.' });
+    void post();
+    return res.redirect(303, '/admin?tab=letters&sent=1');
   });
 
   const now = (): string => new Date().toISOString();
