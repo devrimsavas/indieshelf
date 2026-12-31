@@ -17,6 +17,7 @@
   <script src="/assets/theme.js"></script>
   <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css">
+  <% if (locals.extraStyle) { %><link rel="stylesheet" href="/assets/<%= extraStyle %>"><% } %>
 </head>
 <body>
 <header class="site">

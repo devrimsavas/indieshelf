@@ -1,0 +1,37 @@
+<%- include('partials/top') %>
+<div class="wrap live" id="live" data-page="visitor">
+  <p class="news" id="news"></p>
+  <div id="none" hidden><h1>Premieres</h1><p class="lead">Play a game live from its creator's own computer.</p><p class="empty">No premiere is planned yet. <a href="/xxdd/host">Prepare one</a></p></div>
+  <div id="premiere" hidden>
+    <header><h1 id="title"></h1><p id="when"></p></header>
+    <div class="cols">
+      <section aria-label="The game">
+        <div class="screen" id="screen" tabindex="-1">
+          <video id="video" autoplay playsinline muted></video>
+          <p class="cover-text" id="cover"></p>
+          <span class="sign left" id="sign"></span><span class="sign right" id="watching"></span>
+        </div>
+        <div class="under"><span id="who"></span><span id="left"></span></div>
+        <div class="row tools">
+          <button class="button go" id="begin" type="button" hidden><%- icon('play') %>Start playing</button>
+          <button class="button" id="sound" type="button" hidden>Turn sound on</button>
+          <button class="button" id="full" type="button" hidden>Full screen</button>
+          <div class="switch" role="group" aria-label="Picture" id="quality" hidden><button type="button" value="smooth" aria-pressed="false">Smooth</button><button type="button" value="sharp" aria-pressed="true">Sharp</button></div>
+          <span class="delay" id="delay"></span>
+        </div>
+        <div class="words" id="note" hidden><h2>From the creator</h2><p></p></div>
+        <div class="words"><h2>Before you play</h2><p>The game runs on its creator's own computer. Your keys travel there and the picture comes back, so a small delay is always there. The farther away you are, the longer it gets. Quick games feel it most. Nothing is recorded.</p></div>
+      </section>
+      <section aria-labelledby="places-title">
+        <h2 id="places-title">Places, <span id="minutes"></span> minutes each</h2>
+        <label class="name-field" id="name-field">Your name<input id="name" maxlength="24" autocomplete="nickname" placeholder="A nickname is enough"></label>
+        <ol class="places" id="places"></ol>
+        <p class="status" id="message" role="status" data-state=""></p>
+        <p class="help">Be here when your time comes. After 2 minutes the place goes to the next person. Everybody else can watch.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="/assets/live-link.js" defer></script>
+<script src="/assets/live.js" defer></script>
+<%- include('partials/bottom') %>

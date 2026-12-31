@@ -1,0 +1,47 @@
+/* The live premiere, for visitors and for the creator. */
+.live { padding-block: 0 56px; }
+.live header { margin: 24px 0 18px; }
+.live h1 { font-size: clamp(24px, 2.7vw, 30px); font-weight: 600; overflow-wrap: anywhere; }
+.live header p { margin: 6px 0 0; color: var(--muted); }
+.live h2 { font-size: 16px; letter-spacing: 0; }
+.live .split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; }
+.news { margin: 16px 0 0; padding: 8px 16px; border-radius: 8px; background: var(--yellow); color: var(--dark); font-size: 15px; }
+.news b { font-weight: 600; }
+.cols { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.live [data-playing] .cols { grid-template-columns: minmax(0, 1fr); }
+.screen { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; overflow: hidden; background: #0d0f1f; color: #fff; }
+iframe.screen { border-radius: 0; } /* round corners would show the page behind the game */
+.screen video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.screen:fullscreen { border-radius: 0; }
+.screen[data-playing] { outline: 3px solid var(--yellow); outline-offset: 2px; touch-action: none; user-select: none; }
+.screen:fullscreen[data-playing] { outline: 0; }
+.cover-text { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; font-size: 17px; }
+.cover-text:empty { display: none; }
+.sign { position: absolute; top: 10px; padding: 2px 10px; border-radius: 6px; background: #0d0f1fd9; font-size: 13px; pointer-events: none; }
+.sign.left { left: 10px; } .sign.right { right: 10px; }
+.screen[data-playing] .sign { display: none; } /* nothing in front of the game */
+.under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; min-height: 24px; margin-top: 10px; font-weight: 600; }
+.tools { align-items: center; margin-top: 12px; }
+.delay { font-size: 14px; color: var(--muted); }
+.words { margin-top: 14px; padding: 12px 16px 14px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--card); }
+.words p { margin: 4px 0 0; font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
+.name-field { margin-top: 12px; font-size: 14px; }
+.places { margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-soft); }
+.places li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; padding: 5px 10px; border-bottom: 1px solid var(--line-soft); font-size: 15px; }
+.places b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.places time, .places span { color: var(--muted); }
+.places time { min-width: 46px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+div.screen { box-shadow: 0 0 0 1px var(--line-soft); }
+.places .button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.places [data-state=playing], .places [data-state=called] { background: var(--call); }
+.places [data-state=playing] span, .places [data-state=called] span { color: var(--ink); font-weight: 600; }
+.places [data-yours] b { font-weight: 700; }
+.now { margin: 8px 0 0; font-weight: 600; }
+.plan.sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; align-items: end; padding: 22px; }
+.plan .whole { grid-column: 1 / -1; }
+.plan .button { justify-self: start; }
+/* The creator's page uses the whole window: what is small here is blurred for everybody. */
+.desk-page { max-width: 1660px; }
+.desk-page .cols { grid-template-columns: minmax(0, 1fr) 300px; }
+@media (max-width: 1100px) { .desk-page .cols { grid-template-columns: minmax(0, 1fr); } }
