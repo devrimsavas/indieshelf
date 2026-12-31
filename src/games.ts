@@ -1,4 +1,5 @@
 // Everything that reads and writes games.
+import { randomInt } from 'node:crypto';
 import type { DB } from './db.js';
 import type { GameForm, GameInput } from './gameForm.js';
 import { findOrAddGroup } from './groups.js';
@@ -10,20 +11,20 @@ import { hash, secret } from './users.js';
 
 export interface GameCard {
   id: number; slug: string; title: string; summary: string; price_type: string | null; dev_status: string | null; planned_release: string | null; created_at: string;
-  genre: string; creator: string; creator_slug: string; platforms: string[]; picture: string | null; waiting: boolean; rejected: boolean; saved: boolean; testing: boolean; test_note: string;
+  genre: string; creator: string; creator_slug: string; platforms: string[]; picture: string | null; waiting: boolean; rejected: boolean; saved: boolean; testing: boolean; test_note: string; away_at: string | null;
 }
 export interface Shot { id: number; file: string; width: number; height: number; status: 'pending' | 'approved' | 'rejected'; reject_reason: string | null; replaces_id: number | null }
 export interface Filters { q?: string; genre?: string; platform?: string; price?: string; store?: string; status?: string; session?: string; engine?: string; creator?: string; group?: string; since?: string }
 export interface GameRow {
   id: number; user_id: number; genre_id: number; slug: string; title: string; summary: string; about: string; dev_status: string | null; price_type: string | null;
-  engine: string | null; language: string | null; release_date: string | null; planned_release: string | null; video: string | null; session_length: string | null; rights: string | null; rights_holder: string | null; testers_wanted_at: string | null; test_note: string; test_url: string | null; created_at: string; hidden_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
+  engine: string | null; language: string | null; release_date: string | null; planned_release: string | null; video: string | null; session_length: string | null; rights: string | null; rights_holder: string | null; testers_wanted_at: string | null; test_note: string; test_url: string | null; created_at: string; hidden_at: string | null; away_at: string | null; genre: string; genre_slug: string; creator: string; creator_slug: string;
 }
 
 export const PER_PAGE = 24;
 const now = (): string => new Date().toISOString();
 
 const cardSql = (games: string, pictures: string): string => `
-  SELECT g.id, g.slug, g.title, g.summary, g.price_type, g.dev_status, g.planned_release, g.created_at, g.testers_wanted_at, g.test_note, gr.name AS genre, u.name AS creator, u.slug AS creator_slug,
+  SELECT g.id, g.slug, g.title, g.summary, g.price_type, g.dev_status, g.planned_release, g.created_at, g.testers_wanted_at, g.test_note, g.away_at, gr.name AS genre, u.name AS creator, u.slug AS creator_slug,
     (SELECT group_concat(platform) FROM game_platforms WHERE game_id = g.id) AS platforms,
     (SELECT file FROM ${pictures} WHERE game_id = g.id ORDER BY position, id LIMIT 1) AS picture,
     EXISTS (SELECT 1 FROM screenshots WHERE game_id = g.id AND status = 'pending') AS waiting,
@@ -47,14 +48,45 @@ export function engines(db: DB): string[] {
   return [...all.values()].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
-export const randomGames = (db: DB, viewer: number, limit = 12) => cards(db, `${PUBLIC_CARD} ORDER BY random() LIMIT @limit`, { viewer, limit });
-export const recentGames = (db: DB, viewer: number, limit = 50) => cards(db, `${PUBLIC_CARD} WHERE g.dev_status IS NOT 'in_development' ORDER BY g.created_at DESC, g.id DESC LIMIT @limit`, { viewer, limit });
+/**
+ * Puts games in a random order that is fair to people, not only to games: first one game of every creator, then a second one of
+ * everybody who has more, and so on. So nobody fills the top by adding many. The same seed always gives the same order.
+ */
+export function shuffle<T extends { id: number; user_id: number }>(games: T[], seed: string): T[] {
+  const lots = games.map((game) => ({ game, lot: hash(`${seed} ${game.id}`), round: 0 })).sort((a, b) => (a.lot < b.lot ? -1 : 1));
+  const rounds = new Map<number, number>();
+  for (const l of lots) {
+    l.round = rounds.get(l.game.user_id) ?? 0;
+    rounds.set(l.game.user_id, l.round + 1);
+  }
+  return lots.sort((a, b) => a.round - b.round).map((l) => l.game); // sort() keeps the drawn order inside a round
+}
+/** The cards of these games, in this order. */
+function cardsOf(db: DB, viewer: number, ids: number[]): GameCard[] {
+  const found = new Map(cards(db, `${PUBLIC_CARD} WHERE g.id IN (SELECT value FROM json_each(@ids))`, { viewer, ids: JSON.stringify(ids) }).map((c) => [c.id, c]));
+  return ids.flatMap((id) => found.get(id) ?? []);
+}
+type Owned = { id: number; user_id: number };
+
+export function randomGames(db: DB, viewer: number, limit = 12): GameCard[] {
+  const all = db.prepare('SELECT id, user_id FROM public_games').all() as Owned[];
+  return cardsOf(db, viewer, shuffle(all, String(randomInt(2 ** 40))).slice(0, limit).map((g) => g.id));
+}
+/** The front page: the newest game of the creators who added one last, and then the rest of the shelf in random order. Unfinished games have their own page. */
+export function frontPageGames(db: DB, viewer: number, seed: string, newest = 4, rest = 48): { newest: GameCard[]; rest: GameCard[] } {
+  const all = db.prepare("SELECT id, user_id FROM public_games WHERE dev_status IS NOT 'in_development' ORDER BY created_at DESC, id DESC").all() as Owned[];
+  const seen = new Set<number>();
+  const firsts = all.filter((g) => !seen.has(g.user_id) && seen.add(g.user_id));
+  const top = [...firsts, ...all.filter((g) => !firsts.includes(g))].slice(0, newest); // with few creators, their next games fill the row
+  const others = shuffle(all.filter((g) => !top.includes(g)), seed).slice(0, rest);
+  return { newest: cardsOf(db, viewer, top.map((g) => g.id)), rest: cardsOf(db, viewer, others.map((g) => g.id)) };
+}
 export const gamesInDevelopment = (db: DB, viewer: number, limit: number) => cards(db, `${PUBLIC_CARD} WHERE g.dev_status = 'in_development' ORDER BY g.created_at DESC, g.id DESC LIMIT @limit`, { viewer, limit });
 export const gamesWantingTesters = (db: DB, viewer: number) => cards(db, `${PUBLIC_CARD} WHERE g.testers_wanted_at > @since ORDER BY g.testers_wanted_at DESC, g.id DESC LIMIT 200`, { viewer, since: testingSince() });
 export const savedGames = (db: DB, viewer: number) => cards(db, `${PUBLIC_CARD} JOIN saved_games sg ON sg.game_id = g.id AND sg.user_id = @viewer ORDER BY sg.saved_at DESC, g.id DESC`, { viewer });
 export const ownGames = (db: DB, viewer: number) => cards(db, `${OWN_CARD} WHERE g.user_id = @viewer ORDER BY g.created_at DESC, g.id DESC`, { viewer });
 
-export function searchGames(db: DB, viewer: number, f: Filters, sort: Sort, page: number) {
+export function searchGames(db: DB, viewer: number, f: Filters, sort: Sort, page: number, seed: string) {
   const where: string[] = [];
   const params: Record<string, unknown> = {};
   const add = (value: string | undefined, name: string, sql: string): void => { if (value) { where.push(sql); params[name] = value; } };
@@ -75,6 +107,11 @@ export function searchGames(db: DB, viewer: number, f: Filters, sort: Sort, page
   const total = db.prepare(`SELECT count(*) FROM public_games g JOIN users u ON u.id = g.user_id JOIN genres gr ON gr.id = g.genre_id${filter}`).pluck().get(params) as number;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const current = Math.min(Math.max(1, page), pages);
+  if (sort === 'random') {
+    const all = db.prepare(`SELECT g.id, g.user_id FROM public_games g JOIN users u ON u.id = g.user_id JOIN genres gr ON gr.id = g.genre_id${filter}`).all(params) as Owned[];
+    const ids = shuffle(all, seed).slice((current - 1) * PER_PAGE, current * PER_PAGE).map((g) => g.id);
+    return { games: cardsOf(db, viewer, ids), total, page: current, pages };
+  }
   const order = { added: 'g.created_at DESC', released: 'g.release_date IS NULL, g.release_date DESC', az: 'fold(g.title)' }[sort];
   const games = cards(db, `${PUBLIC_CARD}${filter} ORDER BY ${order}, g.id DESC LIMIT @limit OFFSET @offset`, { ...params, viewer, limit: PER_PAGE, offset: (current - 1) * PER_PAGE });
   return { games, total, page: current, pages };
@@ -140,6 +177,9 @@ export function updateGame(db: DB, id: number, game: GameInput): void {
     setTesting(db, id, game.testers);
   })();
 }
+
+/** Takes a game off the site, or puts it back. Nothing is deleted. */
+export const setAway = (db: DB, id: number, away: boolean) => db.prepare('UPDATE games SET away_at = ? WHERE id = ?').run(away ? now() : null, id);
 
 /** Deletes a game and returns the picture files that are no longer needed. */
 export function deleteGame(db: DB, id: number): string[] {

@@ -87,6 +87,8 @@
   </form>
 
   <% if (game) { %>
+  <section class="danger"><h2><%= game.away_at ? 'This game is hidden' : 'Hide this game' %></h2><p><%= game.away_at ? 'Only you can see it. Everything is still here.' : 'This takes it off the site for as long as you want. Nothing is deleted, but links to its page stop working until you show it again.' %></p>
+    <form method="post" action="<%= base %>/<%= game.away_at ? 'show' : 'hide' %>"><button class="button"><%= game.away_at ? 'Show it on the site again' : 'Hide this game' %></button></form></section>
   <section class="danger"><h2>Delete this game</h2><p>This removes the game and its pictures. It cannot be undone.</p>
     <form method="post" action="<%= base %>/delete"><label class="check"><input type="checkbox" name="confirm" value="yes" required>Yes, delete it</label><button class="button"><%- icon("trash") %>Delete this game</button></form></section>
   <% } %>

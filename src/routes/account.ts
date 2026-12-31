@@ -4,6 +4,7 @@ import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { findDraft, publishDraft } from '../games.js';
 import type { SendMail } from '../mailer.js';
+import { signInMail } from '../mails.js';
 import { checkName, cleanName, NAME_MAX, NAME_MIN } from '../names.js';
 import type { PictureStore } from '../pictures.js';
 import { rateLimiter } from '../rateLimit.js';
@@ -39,13 +40,11 @@ export function accountRoutes(db: DB, config: Config, sendMail: SendMail, pictur
       return showLogin(req, res, 429, { email, name, error: 'Too many tries. Wait 15 minutes and check your email for the last link.' });
     }
     if (!isBlocked(db, email)) {
-      const link = `${config.appUrl}/login/verify?token=${createLoginToken(db, email, name, findDraft(db, readDraftId(req)))}`;
+      const draft = findDraft(db, readDraftId(req));
+      const link = `${config.appUrl}/login/verify?token=${createLoginToken(db, email, name, draft)}`;
+      const known = db.prepare('SELECT name FROM users WHERE email = ?').pluck().get(email) as string | undefined;
       try {
-        await sendMail({
-          to: email,
-          subject: 'Sign in to Indie Shelf',
-          text: `Click to sign in to Indie Shelf:\n\n${link}\n\nThe link works once, for 15 minutes. If you did not ask for it, you can ignore this email.`,
-        });
+        await sendMail(signInMail(config, email, link, known ?? null, draft !== null));
         noteLoginRequest(db, email, true);
       } catch (e) {
         console.error('[mail]', e);

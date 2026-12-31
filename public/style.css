@@ -376,3 +376,22 @@ form:not(:has([value=in_development]:checked)) .making, form:has([value=in_devel
 .line-out output { font-weight: 600; overflow-wrap: anywhere; }
 /* Seven links and a name have to fit on one line. */
 @media (min-width: 1280px) { header.site nav .nav { padding: 0 8px; font-size: 15px; } header.site nav .me { max-width: 105px; } }
+
+/* What only the creator sees: the buttons under an own game, and the page with its visits. */
+.games .mine { grid-area: note; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.games .mine .note { flex: 1 1 100%; }
+.games .mine .button { font-size: 14px; }
+.visits h2 { margin-top: 32px; font-size: 20px; }
+.visits .back { margin: 0 0 10px; }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 0; }
+.counts > div { padding: 16px 18px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--card); }
+.counts dt { font-size: 15px; color: var(--muted); }
+.counts dd { margin: 4px 0 0; font-size: 28px; font-weight: 600; line-height: 1.2; }
+.counts .ever { font-size: 14px; font-weight: 400; color: var(--muted); }
+.visits figure { margin: 24px 0 0; }
+.visits .empty { margin-top: 24px; }
+.days { display: block; width: 100%; height: 120px; border-bottom: 1px solid var(--line); }
+.days rect { fill: var(--call-key); }
+.days .none { fill: var(--line); }
+.visits figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.visits > .help { margin: 20px 0; }

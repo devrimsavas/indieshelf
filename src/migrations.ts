@@ -285,4 +285,27 @@ export const migrations: string[] = [
   ALTER TABLE games ADD COLUMN rights TEXT CHECK (rights IN ('reserved', 'open_source', 'creative_commons'));
   ALTER TABLE games ADD COLUMN rights_holder TEXT CHECK (length(rights_holder) BETWEEN 1 AND 80);
   `,
+  `
+  -- A creator can take a game off the site for a while. Kept apart from hidden_at, so nobody can undo what the admin hid.
+  ALTER TABLE games ADD COLUMN away_at TEXT;
+  DROP VIEW public_games;
+  CREATE VIEW public_games AS
+    SELECT g.* FROM games g JOIN users u ON u.id = g.user_id
+    WHERE g.hidden_at IS NULL AND g.away_at IS NULL AND u.blocked_at IS NULL;
+
+  -- How often a game's page was opened, and how often someone went on to the game. One row per game and day, and nothing about who it was.
+  CREATE TABLE game_visits (
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    day     TEXT NOT NULL,
+    opened  INTEGER NOT NULL DEFAULT 0,
+    went    INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (game_id, day)
+  ) WITHOUT ROWID;
+  CREATE TABLE visits_started (since TEXT NOT NULL);
+  INSERT INTO visits_started VALUES (date('now'));
+
+  -- The email that a game is on the shelf goes out once. Games that are on it already do not get one.
+  ALTER TABLE games ADD COLUMN shelf_mail_at TEXT;
+  UPDATE games SET shelf_mail_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id IN (SELECT game_id FROM screenshots WHERE status = 'approved');
+  `,
 ];

@@ -21,5 +21,9 @@ PORT=3100
 # RESEND_API_KEY=re_your_api_key
 # MAIL_FROM=Indie Shelf <noreply@example.com>
 
+# Where answers to those emails go. Everyone who gets one can see this address.
+# Leave it out and the emails link to the feedback page instead.
+# MAIL_REPLY_TO=you@example.com
+
 # How many proxies are in front of the app (0 = none)
 # TRUST_PROXY=0

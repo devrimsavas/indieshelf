@@ -1,7 +1,7 @@
 <%- include('partials/top') %>
 <div class="wrap page">
-  <% if (!g.isPublic) { %><p class="alert">This game is hidden. Only you and the admin can see this page.</p><% } %>
-  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit"><%- icon("edit") %>Change it</a></p><% } %>
+  <% if (!g.isPublic) { %><p class="alert"><%= g.isOwner && g.away_at && !g.hidden_at ? 'You have hidden this game. Nothing is deleted. Put it back from My shelf.' : 'This game is hidden. Only its creator and the admin can see this page.' %></p><% } %>
+  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting && g.isPublic ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/visits"><%- icon("visit") %>Visits</a><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit"><%- icon("edit") %>Change it</a></p><% } %>
   <div class="game">
     <div>
       <div class="gallery" data-gallery>
@@ -40,4 +40,5 @@
   </div>
 </div>
 <script src="/assets/gallery.js" defer></script>
+<% if (g.isPublic && !g.isOwner && user?.role !== 'admin') { %><script src="/assets/count-visit.js" defer></script><% } %>
 <%- include('partials/bottom') %>

@@ -4,8 +4,8 @@ import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { EMPTY_FORM, PLAN_YEARS, readGameForm, type Errors, type GameForm } from '../gameForm.js';
 import {
-  addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, gamesInDevelopment, genres, ownGames, randomGames, recentGames, removePicture,
-  savedCreators, savedGames, searchGames, toForm, toggleSavedCreator, toggleSavedGame, updateGame, type Filters, type GamePage,
+  addPicture, createDraft, createGame, deleteGame, engines, findCreator, findGame, gamesInDevelopment, genres, ownGames, randomGames, frontPageGames, removePicture,
+  savedCreators, savedGames, searchGames, setAway, toForm, toggleSavedCreator, toggleSavedGame, updateGame, type Filters, type GamePage,
 } from '../games.js';
 import { allGroups, frontGroups } from '../groups.js';
 import { choice, PLATFORMS, PRICES, SESSIONS, SORTS, STATUSES, STORES } from '../labels.js';
@@ -15,6 +15,7 @@ import { backTo, requireUser, setDraftCookie } from '../session.js';
 import { isTesting, TESTING_DAYS } from '../testing.js';
 import { block, line } from '../text.js';
 import { readUpload, uploadedFiles as files } from '../upload.js';
+import { VISIT_KINDS, visitCounter, visitsOf } from '../visits.js';
 
 const HOUR = 3_600_000;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -24,6 +25,9 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
   const addsPerIp = rateLimiter(20, HOUR);
   const messagesPerIp = rateLimiter(10, HOUR);
   const viewer = (req: Request): number => req.user?.id ?? 0;
+  const countVisit = visitCounter(db);
+  // Everyone gets their own random order, and it stays the same all day: going back, or to page 2, must not mix the games again.
+  const seed = (req: Request): string => `${new Date().toISOString().slice(0, 10)} ${req.ip} ${req.get('user-agent')}`;
 
   const readPictures = readUpload('pictures', MAX_PICTURES);
   async function savePictures(req: Request): Promise<Picture[]> {
@@ -39,7 +43,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
 
   router.get('/', (req, res) => {
     res.render('home', {
-      title: 'Indie Shelf', genres: genres(db), recent: recentGames(db, viewer(req)), ...frontGroups(db), q: '', genre: '',
+      title: 'Indie Shelf', genres: genres(db), ...frontPageGames(db, viewer(req), seed(req)), ...frontGroups(db), q: '', genre: '',
       description: 'In social feeds a new game is gone in a day or two. Here the people who made it add it, and you can still find it later.', pageUrl: `${config.appUrl}/`, shareImage: `${config.appUrl}/assets/share.jpg`,
     });
   });
@@ -62,11 +66,11 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
       store: choice(STORES, req.query.store) ?? '', status: choice(STATUSES, req.query.status) ?? '', engine: get('engine'),
       creator: get('creator'), group: get('group'), since: /^\d{4}-\d\d-\d\d$/.test(since) ? since : '',
     };
-    const sort = choice(SORTS, req.query.sort) ?? 'added';
-    const result = searchGames(db, viewer(req), filters, sort, Number(req.query.page) || 1);
+    const sort = choice(SORTS, req.query.sort) ?? 'random';
+    const result = searchGames(db, viewer(req), filters, sort, Number(req.query.page) || 1, seed(req));
     /** The address of this list with some filters changed. */
     const address = (change: Record<string, string | number>): string => {
-      const all = Object.entries({ ...filters, sort: sort === 'added' ? '' : sort, ...change }).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => [k, String(v)]);
+      const all = Object.entries({ ...filters, sort: sort === 'random' ? '' : sort, ...change }).filter(([, v]) => v !== '' && v !== undefined).map(([k, v]) => [k, String(v)]);
       return all.length ? `/games?${new URLSearchParams(all)}` : '/games';
     };
     res.render('browse', {
@@ -105,6 +109,16 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     });
   };
   router.get('/games/:slug', game, (req, res) => showGame(req, res));
+
+  // Sent by the page itself, so most robots never get here.
+  router.post('/games/:slug/count/:what', game, (req, res, next) => {
+    const what = VISIT_KINDS.find((k) => k === req.params.what);
+    if (!what) return next();
+    const g = req.game!;
+    if (g.isPublic && !g.isOwner && req.user?.role !== 'admin') countVisit(g.id, what, req.ip ?? '', req.get('user-agent') ?? '');
+    return res.status(204).end();
+  });
+  router.get('/games/:slug/visits', game, ownGame, (req, res) => res.render('visits', { title: `Visits: ${req.game!.title}`, g: req.game!, visits: visitsOf(db, req.game!) }));
 
   router.post('/games/:slug/save', game, requireUser, (req, res) => {
     toggleSavedGame(db, viewer(req), req.game!.id);
@@ -205,6 +219,9 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     store.remove(removePicture(db, picture.id));
     return res.redirect(303, `${editAddress(req)}?saved=1`);
   });
+
+  router.post('/games/:slug/hide', game, ownGame, (req, res) => { setAway(db, req.game!.id, true); res.redirect(303, backTo(req, '/shelf')); });
+  router.post('/games/:slug/show', game, ownGame, (req, res) => { setAway(db, req.game!.id, false); res.redirect(303, backTo(req, '/shelf')); });
 
   router.post('/games/:slug/delete', game, ownGame, (req, res) => {
     if (req.body?.confirm !== 'yes') return showForm(res, 400, { form: toForm(req.game!), game: req.game! });

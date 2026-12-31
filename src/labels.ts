@@ -7,7 +7,7 @@ export const RIGHTS = { reserved: 'All rights reserved', open_source: 'Open sour
 export const STORES = { itch: 'itch.io', steam: 'Steam', google_play: 'Google Play', github: 'GitHub', website: 'Own website' } as const;
 /** Suggested in the form and always in the filter. People can type any other engine too. */
 export const ENGINES = ['Bevy', 'Construct', 'Custom engine', 'Defold', 'GameMaker', 'GDevelop', 'Godot', 'LÖVE', 'MonoGame', 'No engine', 'Phaser', 'PICO-8', 'Pygame', 'Raylib', "Ren'Py", 'RPG Maker', 'Scratch', 'Three.js', 'Unity', 'Unreal Engine'];
-export const SORTS = { added: 'Recently added', released: 'Release date', az: 'Name, A to Z' } as const;
+export const SORTS = { random: 'Random order', added: 'Recently added', released: 'Release date', az: 'Name, A to Z' } as const;
 export const REJECT_REASONS = ['Not suitable for this site', 'Not a picture of the game', 'Picture belongs to someone else', 'Too small or unreadable'] as const;
 export const FEEDBACK_KINDS = { idea: 'An idea', problem: 'Something is broken', other: 'Something else' } as const;
 

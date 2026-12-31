@@ -4,6 +4,8 @@ import type { Config } from '../config.js';
 import type { DB } from '../db.js';
 import { approveRequest, GROUP_REASONS, reopenRequest } from '../groups.js';
 import { REJECT_REASONS } from '../labels.js';
+import type { SendMail } from '../mailer.js';
+import { onTheShelfMail, type ShelvedGame } from '../mails.js';
 import { rateLimiter } from '../rateLimit.js';
 import { readSessionId, setSessionCookie } from '../session.js';
 import { endSession, signInAdmin } from '../users.js';
@@ -57,7 +59,7 @@ export function adminTodo(db: DB): Record<Tab, number> {
   };
 }
 
-export function adminRoutes(db: DB, config: Config): Router {
+export function adminRoutes(db: DB, config: Config, sendMail: SendMail): Router {
   const router = Router();
   const triesPerIp = rateLimiter(10, 15 * 60_000);
 
@@ -123,11 +125,26 @@ export function adminRoutes(db: DB, config: Config): Router {
     'feedback/close': { tab: 'feedback', run: (id) => run('UPDATE feedback SET closed_at = ? WHERE id = ?', now(), id) },
     'feedback/reopen': { tab: 'feedback', run: (id) => run('UPDATE feedback SET closed_at = NULL WHERE id = ?', id) },
   };
-  router.post('/:kind/:id/:action', (req, res, next) => {
+  /** Tells the creator that the game is on the shelf, once. If the email fails, the next approved picture tries again. */
+  async function tellCreator(pictureId: number): Promise<void> {
+    const game = db.prepare(`UPDATE games SET shelf_mail_at = ? WHERE shelf_mail_at IS NULL AND id = (SELECT game_id FROM screenshots WHERE id = ?)
+      RETURNING id, user_id, title, slug, release_date, created_at, rights, rights_holder`).get(now(), pictureId) as (Omit<ShelvedGame, 'email' | 'creator'> & { id: number; user_id: number }) | undefined;
+    if (!game) return;
+    const { email, name } = db.prepare('SELECT email, name FROM users WHERE id = ?').get(game.user_id) as { email: string; name: string };
+    try {
+      await sendMail(onTheShelfMail(config, { ...game, email, creator: name }));
+    } catch (e) {
+      console.error('[mail]', e);
+      run('UPDATE games SET shelf_mail_at = NULL WHERE id = ?', game.id);
+    }
+  }
+
+  router.post('/:kind/:id/:action', async (req, res, next) => {
     const { kind, id, action } = req.params;
     const key = `${kind}/${action}`;
     const found = Object.hasOwn(actions, key) ? actions[key] : undefined;
     if (!found || !found.run(Number(id), req)) return next();
+    if (key === 'pictures/approve') await tellCreator(Number(id));
     // Stay on the tab the button was on.
     const from = TABS.find((t) => t === req.body?.tab) ?? found.tab;
     return res.redirect(303, `/admin?tab=${from}&did=${action}&of=${kind}.${Number(id)}`);

@@ -19,8 +19,8 @@ import { niceDate } from './text.js';
 
 const path = (relative: string): string => fileURLToPath(new URL(`../${relative}`, import.meta.url));
 
-// Not counted: the admin's own pages, and the sign-in link, account and test answer pages, which are nobody else's business.
-const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify)(\/|$)/i;
+// Not counted: the admin's own pages, and the sign-in link, account, test answer and visits pages, which are nobody else's business.
+const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify)(\/|$)|^\/games\/[^/]+\/visits\/?$/i;
 
 export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore): Express {
   const app = express();
@@ -71,7 +71,7 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(accountRoutes(db, config, sendMail, pictures));
   app.use(groupRoutes(db, config, pictures));
   app.use(pageRoutes(db));
-  app.use('/admin', adminRoutes(db, config));
+  app.use('/admin', adminRoutes(db, config, sendMail));
 
   app.use((_req, res) => { res.status(404).render('message', { title: 'Page not found', text: 'There is nothing at this address.', action: { href: '/', label: 'Go to the front page' } }); });
   app.use((error: Error & { status?: number }, _req: Request, res: Response, next: NextFunction) => {

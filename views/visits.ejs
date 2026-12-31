@@ -1,0 +1,23 @@
+<%- include('partials/top') %>
+<div class="wrap narrow visits">
+  <p class="back"><a href="/shelf">My shelf</a></p>
+  <h1><%= g.title %></h1>
+  <p class="lead">Only you can see this page.</p>
+  <h2>Last <%= visits.days.length %> days</h2>
+  <dl class="counts">
+    <% [['Page opened', 'opened'], ['Went on to the game', 'went'], ['Saved to a shelf', 'saved']].filter(([, k]) => k !== 'went' || g.links.length || visits.ever.went).forEach(([label, k]) => { %>
+    <div><dt><%= label %></dt><dd><%= visits.month[k] %></dd><dd class="ever"><%= visits.ever[k] %> in total</dd></div>
+    <% }) %>
+  </dl>
+  <% if (visits.month.opened) { %>
+  <figure>
+    <svg class="days" viewBox="0 0 <%= visits.days.length * 20 %> 120" preserveAspectRatio="none" role="img" aria-label="Page opened per day, <%= visits.most %> at most on one day">
+      <% visits.days.forEach((d, i) => { const tall = d.opened ? Math.max(5, Math.round(d.opened / visits.most * 116)) : 2; %><rect x="<%= i * 20 + 3 %>" y="<%= 120 - tall %>" width="14" height="<%= tall %>"<% if (!d.opened) { %> class="none"<% } %>><title><%= niceDate(d.day) %>: <%= d.opened %></title></rect><% }) %>
+    </svg>
+    <figcaption><span><%= niceDate(visits.days[0].day) %></span><span>Page opened per day</span><span>Today</span></figcaption>
+  </figure>
+  <% } else { %><p class="empty">No visits yet. They show up here as soon as someone opens the page.</p><% } %>
+  <p class="help">Counted since <%= niceDate(visits.since) %>. Your own visits are not counted, and neither are search engines. We only keep numbers, not who came.</p>
+  <div class="row"><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>"><%- icon('visit') %>See its page</a><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit"><%- icon('edit') %>Change it</a></div>
+</div>
+<%- include('partials/bottom') %>

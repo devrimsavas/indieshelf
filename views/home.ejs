@@ -29,11 +29,17 @@
 <section class="finder"><div class="wrap"><%- include('partials/search') %>
   <p class="lucky">Not looking for anything special? <a class="button" href="/random"><%- icon('shuffle') %>Pick some at random</a></p></div></section>
 <div class="wrap page">
-  <% if (recent.length) { %>
+  <% if (newest.length) { %>
   <section>
-    <div class="head"><div><h2>Recently added</h2><p>The latest 50 games, newest first.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/games">Browse all games<%- icon("arrow") %></a></div></div>
-    <%- include('partials/games', { games: recent }) %>
+    <div class="head"><div><h2>Just added</h2><p>The newest games, starting with one from each developer.</p></div><div class="row"><%- include('partials/view-switch') %><a class="button" href="/games">Browse all games<%- icon("arrow") %></a></div></div>
+    <%- include('partials/games', { games: newest }) %>
   </section>
+  <% if (rest.length) { %>
+  <section>
+    <div class="head"><div><h2>On the shelf</h2><p>In random order, so every game gets the same chance.</p></div></div>
+    <%- include('partials/games', { games: rest }) %>
+  </section>
+  <% } %>
   <% } else { %>
   <p class="empty">The shelf is still empty. Be the first to add a game.</p>
   <% } %>
