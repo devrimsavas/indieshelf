@@ -42,7 +42,7 @@ export function liveRoutes(config: Config): Router {
 
   router.get('/', (_req, res) => { res.render('live', { title: 'Premiere' }); });
   router.get('/host', (_req, res) => { res.render('live-host', { title: 'Your premiere', minutes: MINUTES, most: MOST_PLACES }); });
-  router.get('/guide', (_req, res) => { res.render('live-guide', { title: 'Get your game ready' }); });
+  router.get('/guide', (_req, res) => { res.render('live-guide', { title: 'Game upload guide' }); });
 
   // ---- one open line per page: the server tells every page what changed
   const send = (to: Person, event: string, data: unknown): void => { to.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
