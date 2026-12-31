@@ -27,6 +27,3 @@ PORT=3100
 
 # How many proxies are in front of the app (0 = none)
 # TRUST_PROXY=0
-
-# Trial of the live premieres (only the admin can open the page): the folder with a built browser game
-# LIVE_GAME_DIR=../pica-grumpica/dist

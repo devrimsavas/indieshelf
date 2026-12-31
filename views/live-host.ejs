@@ -2,7 +2,13 @@
 <div class="wrap live desk-page" id="live" data-page="host">
   <header class="split"><div><h1>Your premiere</h1><p>The game runs here, on your computer. Keep this window open while people play.</p></div><a class="button" href="/xxdd"><%- icon('visit') %>See its page</a></header>
   <form class="sheet plan" id="plan">
-    <label>Name of the game<input name="title" maxlength="80" required value="Pica Grumpica"></label>
+    <div class="whole pick">
+      <button class="button" id="pick" type="button"><%- icon('play') %>Choose your game</button>
+      <input id="zip" type="file" accept=".zip,application/zip" hidden>
+      <p id="picked" role="status"></p>
+      <p class="help">The same zip you upload to itch.io. It stays on your computer and is not sent to us.</p>
+    </div>
+    <label>Name of the game<input name="title" maxlength="80" required></label>
     <label>Starts at<input name="startsAt" type="datetime-local" required></label>
     <label>Minutes for each player<select name="minutes"><% minutes.forEach((m) => { %><option<% if (m === 10) { %> selected<% } %>><%= m %></option><% }) %></select></label>
     <label class="whole">A few words to the visitors<input name="note" maxlength="300" placeholder="Optional"></label>
@@ -11,8 +17,7 @@
   <p class="status" id="message" role="status" data-state=""></p>
   <div class="cols" id="desk" hidden>
     <section aria-label="The game">
-      <% if (hasGame) { %><iframe class="screen" id="game" src="/xxdd/game/" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>
-      <% } else { %><p class="empty">No game folder is set. Add <b>LIVE_GAME_DIR</b> to the .env file, with the folder of a built browser game, and start the site again.</p><% } %>
+      <iframe class="screen" id="game" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>
       <div class="row tools">
         <button class="button go" id="go" type="button"><%- icon('play') %>Go live</button>
         <button class="button" id="next" type="button"><%- icon('arrow') %>Next player</button>
@@ -30,5 +35,6 @@
   </div>
 </div>
 <script src="/assets/live-link.js" defer></script>
+<script src="/assets/live-game.js" defer></script>
 <script src="/assets/live-host.js" defer></script>
 <%- include('partials/bottom') %>

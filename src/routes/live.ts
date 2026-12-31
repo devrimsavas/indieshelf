@@ -2,7 +2,7 @@
 // Everyone else gets the usual "Page not found", so nothing shows that it exists.
 import express, { Router, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import type { Config } from '../config.js';
+import { fileURLToPath } from 'node:url';
 import { MINUTES, Show } from '../live.js';
 
 export const LIVE_PATH = '/xxdd';
@@ -10,20 +10,18 @@ const MAX_PEOPLE = 21; // 20 who watch and one who plays
 
 interface Person { id: string; key: string; host: boolean; res: Response }
 
-export function liveRoutes(config: Config): Router {
+export function liveRoutes(): Router {
   const router = Router();
   let show: Show | null = null;
   let people: Person[] = [];
 
   router.use((req, _res, next) => (req.user?.role === 'admin' ? next() : next('router')));
 
-  // ---- the game itself, served from a folder on this computer. It may only be shown inside the creator's page.
-  if (config.liveGameDir) {
-    router.use('/game', (_req, res, next) => { res.set('Content-Security-Policy', "frame-ancestors 'self'"); next(); }, express.static(config.liveGameDir));
-  }
+  // ---- the game stays on its creator's computer. This helper only hands the browser what the browser itself has stored.
+  router.get('/game/worker.js', (_req, res) => { res.sendFile(fileURLToPath(new URL('../../public/live-game-worker.js', import.meta.url))); });
 
   router.get('/', (_req, res) => { res.render('live', { title: 'Premiere', extraStyle: 'live.css' }); });
-  router.get('/host', (_req, res) => { res.render('live-host', { title: 'Your premiere', extraStyle: 'live.css', minutes: MINUTES, hasGame: Boolean(config.liveGameDir) }); });
+  router.get('/host', (_req, res) => { res.render('live-host', { title: 'Your premiere', extraStyle: 'live.css', minutes: MINUTES }); });
 
   // ---- one open line per page: the server tells every page what changed
   const send = (to: Person, event: string, data: unknown): void => { to.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };

@@ -20,7 +20,7 @@ it('hides the premiere from everybody but the admin, and mentions it nowhere', a
   await member.signIn('someone@example.com', 'somebody');
   await admin.signIn('boss@example.com', 'the_admin');
   for (const who of [guest, member]) {
-    for (const path of ['/xxdd', '/xxdd/host', `/xxdd/events?key=${KEY(1)}`, '/xxdd/game/']) {
+    for (const path of ['/xxdd', '/xxdd/host', `/xxdd/events?key=${KEY(1)}`, '/xxdd/game/worker.js']) {
       const page = await who.get(path);
       assert.equal(page.status, 404);
       assert.match(page.body, /Page not found/);
@@ -29,6 +29,7 @@ it('hides the premiere from everybody but the admin, and mentions it nowhere', a
   }
   assert.equal((await admin.get('/xxdd')).status, 200);
   assert.equal((await admin.get('/xxdd/host')).status, 200);
+  assert.match((await admin.get('/xxdd/game/worker.js')).headers.get('content-type')!, /javascript/);
   for (const path of ['/', '/games', '/admin']) assert.doesNotMatch((await admin.get(path)).body, /xxdd|premiere/i);
   for (const path of ['/robots.txt', '/sitemap.xml']) assert.doesNotMatch((await guest.get(path)).body, /xxdd/);
 });

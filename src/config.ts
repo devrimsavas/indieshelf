@@ -17,8 +17,6 @@ export interface Config {
   mailReplyTo: string;
   /** Where visits are counted, e.g. https://name.goatcounter.com/count. Empty = nothing is counted. */
   visitCounter: string;
-  /** Trial of the live premieres: a folder with a browser game (the built files). Empty = the page works, but has no game. */
-  liveGameDir: string;
 }
 
 /** Reads settings from the environment, so nothing else touches process.env. */
@@ -39,7 +37,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mailFrom: env.MAIL_FROM || 'Indie Shelf <onboarding@resend.dev>',
     mailReplyTo: (env.MAIL_REPLY_TO || '').trim(),
     visitCounter: env.GOATCOUNTER_URL ? new URL(env.GOATCOUNTER_URL).href : '',
-    liveGameDir: env.LIVE_GAME_DIR ? resolve(env.LIVE_GAME_DIR) : '',
   };
   // Without a key the sign-in links are printed to the log. That must never happen on the live site.
   if (env.NODE_ENV === 'production' && !config.resendApiKey) throw new Error('RESEND_API_KEY is required in production');
