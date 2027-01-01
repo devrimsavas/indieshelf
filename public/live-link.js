@@ -9,14 +9,19 @@ window.liveLink = (() => {
 
   let me = '';
   let clock = 0; // how far the site's clock is ahead of this one
-  const line = new EventSource(`/xxdd/events?key=${key}${isHost ? '&host=1' : ''}`);
-  const on = (event, run) => line.addEventListener(event, (e) => run(JSON.parse(e.data)));
+  // The line opens when every script of the page is ready. Earlier, and the first messages come while nobody listens yet.
+  const listeners = [];
+  const on = (event, run) => listeners.push([event, run]);
+  document.addEventListener('DOMContentLoaded', () => {
+    const line = new EventSource(`/xxdd/events?key=${key}${isHost ? '&host=1' : ''}`);
+    for (const [event, run] of listeners) line.addEventListener(event, (e) => run(JSON.parse(e.data)));
+    line.addEventListener('error', () => { if (line.readyState === EventSource.CLOSED) say('This premiere is full right now, or the site cannot be reached. Reload the page in a moment.'); });
+  });
   on('hello', (d) => { me = d.id; });
 
   const post = (path, body) => fetch(`/xxdd/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
   const message = document.getElementById('message');
   const say = (text) => { message.textContent = text; message.dataset.state = text ? 'bad' : ''; };
-  line.addEventListener('error', () => { if (line.readyState === EventSource.CLOSED) say('This premiere is full right now, or the site cannot be reached. Reload the page in a moment.'); });
   /** Asks the site to do something, and shows why if it does not want to. */
   const act = async (what, body = {}) => {
     say('');
