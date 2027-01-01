@@ -1,13 +1,13 @@
 <%
 const engines = [
-  ['Unity', ['Install the Web module in Unity Hub, if you do not have it yet.', 'Open File > Build Profiles, choose Web and switch to it.', 'In Player Settings > Publishing Settings, set Compression Format to Gzip or Disabled.', 'Build into an empty folder, then zip what is inside.'], 'Older versions say WebGL and Build Settings instead.'],
-  ['Godot', ['Open Project > Export and add Web.', 'Leave Thread Support off.', 'Export into an empty folder and name the file index.html.', 'Zip everything in that folder.'], 'Godot 4 games written in C# may not have a web export. Check the Godot documentation for your version.'],
-  ['GameMaker', ['Choose GX.games or HTML5 as the target, at the top right.', 'Create the executable and pick the zip package.'], 'That zip is already what we need.'],
-  ['Construct 3', ['Open Menu > Project > Export and choose Web (HTML5).', 'Download the zip.'], 'That zip is already what we need.'],
-  ['GDevelop', ['Export the game as an HTML5 game to a local folder.', 'Zip what is inside that folder.']],
-  ['RPG Maker MV and MZ', ['Open File > Deployment and choose Web Browsers.', 'Zip what is inside the folder it makes.']],
-  ["Ren'Py", ['In the launcher, open Web and choose Build Web Application.', 'Zip what is inside the folder that ends with web.']],
-  ['Phaser, three.js and your own code', ['Make the build, for example with npm run build.', 'Use relative paths: ./game.js and not /game.js. In Vite that is base: "./".', 'Zip what is inside the build folder.']],
+  ['Unity', 'engine-unity', ['Install the Web module in Unity Hub, if you do not have it yet.', 'Open File > Build Profiles, choose Web and switch to it.', 'In Player Settings > Publishing Settings, set Compression Format to Gzip or Disabled.', 'Build into an empty folder, then zip what is inside.'], 'Older versions say WebGL and Build Settings instead.'],
+  ['Godot', 'engine-godot', ['Open Project > Export and add Web.', 'Leave Thread Support off.', 'Export into an empty folder and name the file index.html.', 'Zip everything in that folder.'], 'Godot 4 games written in C# may not have a web export. Check the Godot documentation for your version.'],
+  ['GameMaker', 'engine-gamemaker', ['Choose GX.games or HTML5 as the target, at the top right.', 'Create the executable and pick the zip package.'], 'That zip is already what we need.'],
+  ['Construct 3', 'engine-construct', ['Open Menu > Project > Export and choose Web (HTML5).', 'Download the zip.'], 'That zip is already what we need.'],
+  ['GDevelop', 'puzzle', ['Export the game as an HTML5 game to a local folder.', 'Zip what is inside that folder.']],
+  ['RPG Maker MV and MZ', 'role-playing', ['Open File > Deployment and choose Web Browsers.', 'Zip what is inside the folder it makes.']],
+  ["Ren'Py", 'engine-renpy', ['In the launcher, open Web and choose Build Web Application.', 'Zip what is inside the folder that ends with web.']],
+  ['Phaser, three.js and your own code', 'engine-three', ['Make the build, for example with npm run build.', 'Use relative paths: ./game.js and not /game.js. In Vite that is base: "./".', 'Zip what is inside the build folder.']],
 ];
 %><%- include('partials/top') %>
 <div class="wrap live" id="live" data-page="guide">
@@ -22,7 +22,7 @@ const engines = [
   </div>
   <h2 class="part-title">In your engine</h2>
   <div class="engines">
-    <% engines.forEach(([name, steps, note]) => { %><section><h3><%= name %></h3><ol><% steps.forEach((s) => { %><li><%= s %></li><% }) %></ol><% if (note) { %><p><%= note %></p><% } %></section>
+    <% engines.forEach(([name, sign, steps, note]) => { %><section><h3><%- icon(sign) %><%= name %></h3><ol><% steps.forEach((s) => { %><li><%= s %></li><% }) %></ol><% if (note) { %><p><%= note %></p><% } %></section>
     <% }) %>
   </div>
   <h2 class="part-title" id="windows">Windows games: Unreal, Unity, Godot and others</h2>
