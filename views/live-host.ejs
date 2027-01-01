@@ -16,9 +16,10 @@
       <p class="help">A zip with the <b>web version</b> of your game, not the project itself. Unity, Godot, GameMaker and others can make one: <a href="/premieres/guide" target="_blank" rel="noopener">see the game upload guide</a>. The zip stays on your computer. Nothing is uploaded.</p>
       </div>
       <div class="part" id="windows-part" hidden>
-        <div class="pick"><a class="button" href="/assets/PremiereHelper.exe" download><%- icon('arrow') %>Get Premiere Helper</a><p>Then open it. It is small, and nothing is installed.</p></div>
-        <p class="preview" id="helper" role="status"></p>
-        <p class="help">Your game runs on your computer as always. Premiere Helper gives the player's mouse and keys to the game's window, and to nothing else. If your browser asks whether this site may reach apps on your device, allow it. Windows may warn you, because the program is new: press More info, then Run anyway. <a href="/premieres/guide#windows" target="_blank" rel="noopener">How it works, and which games</a></p>
+        <% if (store) { %><div class="pick"><a class="button" href="<%= store %>" target="_blank" rel="noopener"><%- icon('arrow') %>Get Premiere Helper</a><p>A small free program from the Microsoft Store. Open it after you installed it.</p></div>
+        <% } else { %><p class="soon"><b>Soon.</b> Windows games need a small program, Premiere Helper. Microsoft is checking it for the Microsoft Store right now. As soon as it is approved, you can get it here.</p>
+        <% } %>        <p class="preview" id="helper" role="status"></p>
+        <p class="help">Your game runs on your computer as always. Premiere Helper gives the player's mouse and keys to the game's window, and to nothing else. If your browser asks whether this site may reach apps on your device, allow it. <a href="/premieres/guide#windows" target="_blank" rel="noopener">How it works, and which games</a></p>
       </div>
     </section>
     <section>

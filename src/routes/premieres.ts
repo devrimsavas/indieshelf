@@ -21,6 +21,10 @@ interface Person { id: string; key: string; host: boolean; ip: string; res: Resp
 interface Hall { userId: number; id: number | null; show: Show | null; people: Person[]; bookedFrom: Map<string, string> }
 export interface Card { id: number; phase: string; starts_at: string; title: string; slug: string; summary: string; creator: string; creator_slug: string; user_id: number; picture: string | null; free: number; times: number; minutes: number; picture_on: boolean }
 
+// The page of Premiere Helper in the Microsoft Store. Empty until Microsoft has approved it: then it is
+// https://apps.microsoft.com/detail/9PG3691BMZ5L, and the pages offer it by themselves.
+const HELPER_STORE = '';
+
 /** A pass for the video server, valid for one person and one creator's room. Only the creator may send a picture. */
 export function videoPass(video: NonNullable<Config['video']>, room: string, identity: string, isHost: boolean, now = Date.now()): string {
   const part = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -146,15 +150,15 @@ export function premiereRoutes(db: DB, config: Config): Router {
   // The game stays on its creator's computer. This helper only hands the browser what the browser itself has stored.
   router.get('/game/worker.js', file('public/live-game-worker.js'));
 
-  router.get('/', (_req, res) => { res.render('premieres', { title: 'Premieres', list: openPremieres(db) }); });
-  router.get('/guide', (_req, res) => { res.render('live-guide', { title: 'Game upload guide' }); });
+  router.get('/', (_req, res) => { res.render('premieres', { title: 'Premieres', list: openPremieres(db), store: HELPER_STORE }); });
+  router.get('/guide', (_req, res) => { res.render('live-guide', { title: 'Game upload guide', store: HELPER_STORE }); });
 
   // ---- the creator's side
   const myGames = (userId: number) => db.prepare('SELECT id, title FROM public_games WHERE user_id = ? ORDER BY title').all(userId) as { id: number; title: string }[];
   router.get('/host', requireUser, (req, res) => {
     // Premiere Helper, on the creator's own computer: see public/live-windows.js.
     res.set('Content-Security-Policy', String(res.getHeader('Content-Security-Policy')).replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:47811"));
-    res.render('live-host', { title: 'Your premiere', minutes: MINUTES, most: MOST_PLACES, games: myGames(req.user!.id), chosen: Number(req.query.game) || null, siteUrl: config.appUrl });
+    res.render('live-host', { title: 'Your premiere', store: HELPER_STORE, minutes: MINUTES, most: MOST_PLACES, games: myGames(req.user!.id), chosen: Number(req.query.game) || null, siteUrl: config.appUrl });
   });
   const member = (req: Request, res: Response, next: NextFunction): void => { if (req.user) next(); else res.sendStatus(401); };
   router.get('/host/events', member, (req, res) => openLine(req, res, hallOf(req.user!.id), '', true));

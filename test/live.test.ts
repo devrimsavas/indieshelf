@@ -287,6 +287,7 @@ it("lets only the creator's page talk to Premiere Helper on the same computer", 
   const page = async (path: string) => { const res = await fetch(s.site.base + path, { headers: { cookie: `shelf_session=${s.creator.cookie}` } }); return { policy: res.headers.get('content-security-policy') ?? '', body: await res.text() }; };
   const host = await page('/premieres/host');
   assert.match(host.policy, /connect-src 'self' ws:\/\/127\.0\.0\.1:47811/);
+  assert.match(host.body, /Windows games need a small program|Microsoft Store/);
   assert.match(host.body, /Windows game \(\.exe\)/);
   for (const path of ['/', '/premieres', '/premieres/guide']) assert.doesNotMatch((await page(path)).policy, /127\.0\.0\.1:47811/);
   assert.equal((await s.guest.get('/assets/PremiereHelper.exe')).status, 200);
