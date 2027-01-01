@@ -32,6 +32,17 @@ npm test
 npm run typecheck
 ```
 
+## Premiere Helper
+
+`helper` holds a small Windows program in C#. In a premiere it gives the player's mouse and keys to the window of a Windows game, and to nothing else. The site hands out the finished file, `public/PremiereHelper.exe`. After a change, build it again with the .NET SDK and commit it:
+
+```bash
+dotnet build helper -c Release
+cp helper/bin/Release/net48/PremiereHelper.exe public/
+```
+
+To try it with a site on your own computer: `PremiereHelper.exe --site http://localhost:3100`
+
 ## Put it online
 
 The site runs in Docker and only listens on `127.0.0.1:3100`. A Cloudflare Tunnel on the server forwards the domain to that address. The public address is set in `docker-compose.yml`.

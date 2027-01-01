@@ -35,6 +35,7 @@
 
     const wasPlaying = playing;
     playing = me?.state === 'playing';
+    if (!playing) setLooks(false);
     if (playing !== wasPlaying) link.play(playing);
     // Never leave anybody in a full screen with nothing to press.
     const over = show.phase === 'over', done = over || (played && !me);
@@ -92,7 +93,7 @@
   });
 
   // ---- the picture
-  const link = window.liveVideo.receiver((stream) => { if (video.srcObject !== stream) video.srcObject = stream; cover(); }, (m) => { if (m.pong) void measure(performance.now() - m.pong); });
+  const link = window.liveVideo.receiver((stream) => { if (video.srcObject !== stream) video.srcObject = stream; cover(); }, (m) => { if (m.pong) { void measure(performance.now() - m.pong); setLooks(Boolean(m.looks)); } });
   const tell = link.send;
   for (const e of ['loadedmetadata', 'resize']) video.addEventListener(e, () => { video.play().catch(() => {}); cover(); });
 
@@ -123,20 +124,52 @@
   };
   const inside = ({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1;
   let last = null, sent = 0;
+  // Some games take the mouse to look around with it. Then this page takes the player's mouse too, and sends how far it moved.
+  // On a phone a finger that slides looks around, and a short touch is a click.
+  let looks = false, slide = null, by = { x: 0, y: 0 };
+  const hasMouse = () => document.pointerLockElement === screen;
+  function setLooks(next) {
+    looks = next && playing;
+    if (!looks && hasMouse()) document.exitPointerLock();
+    el('take-mouse').hidden = !looks || hasMouse() || matchMedia('(pointer: coarse)').matches;
+  }
+  document.addEventListener('pointerlockchange', () => setLooks(looks));
+  function look(dx, dy) {
+    const w = video.getBoundingClientRect().width;
+    by = { x: by.x + dx / w, y: by.y + dy / w };
+    sent ||= requestAnimationFrame(() => { sent = 0; link.move({ look: by }); by = { x: 0, y: 0 }; });
+  }
   screen.addEventListener('pointermove', (e) => {
     if (!playing || !video.videoWidth) return;
+    if (looks) {
+      if (hasMouse()) look(e.movementX, e.movementY);
+      else if (slide?.id === e.pointerId) { look((e.clientX - slide.x) * 2, (e.clientY - slide.y) * 2); slide.far += Math.abs(e.clientX - slide.x) + Math.abs(e.clientY - slide.y); slide.x = e.clientX; slide.y = e.clientY; }
+      return;
+    }
     last = { move: point(e), touch: e.pointerType === 'touch' };
     if (sent) return;
     sent = requestAnimationFrame(() => { sent = 0; if (inside(last.move)) link.move(last); });
   });
   screen.addEventListener('pointerdown', (e) => {
-    if (!playing || !video.videoWidth || !inside(point(e))) return;
+    if (!playing || !video.videoWidth || (!hasMouse() && !inside(point(e)))) return;
     e.preventDefault();
     screen.focus({ preventScroll: true });
+    if (looks) {
+      if (e.pointerType === 'touch') slide = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, at: e.timeStamp };
+      else if (hasMouse()) tell({ down: {}, button: e.button });
+      else void screen.requestPointerLock(); // the first click only takes the mouse
+      return;
+    }
     screen.setPointerCapture(e.pointerId);
     tell({ down: point(e), button: e.button, touch: e.pointerType === 'touch' });
   });
-  for (const type of ['pointerup', 'pointercancel']) screen.addEventListener(type, (e) => { if (playing) tell({ up: point(e), button: e.button, touch: e.pointerType === 'touch' }); });
+  for (const type of ['pointerup', 'pointercancel']) screen.addEventListener(type, (e) => {
+    if (!playing) return;
+    if (slide?.id === e.pointerId) {
+      if (looks && slide.far < 12 && e.timeStamp - slide.at < 400) { tell({ down: {}, button: 0 }); setTimeout(() => tell({ up: {}, button: 0 }), 60); }
+      slide = null;
+    } else tell({ up: point(e), button: e.button, touch: e.pointerType === 'touch' });
+  });
   screen.addEventListener('contextmenu', (e) => { if (playing) e.preventDefault(); });
   screen.addEventListener('wheel', (e) => { if (playing) { e.preventDefault(); tell({ wheel: point(e), dx: e.deltaX, dy: e.deltaY }); } }, { passive: false });
   for (const type of ['keydown', 'keyup']) screen.addEventListener(type, (e) => {

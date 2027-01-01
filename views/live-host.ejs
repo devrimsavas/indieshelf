@@ -10,8 +10,16 @@
     <section>
       <h2>1. Your game</h2>
       <label>Which one<select name="game"><% games.forEach((g) => { %><option value="<%= g.id %>"<% if (g.id === chosen) { %> selected<% } %>><%= g.title %></option><% }) %></select></label>
+      <div class="switch kind" id="kind" role="group" aria-label="What kind of game it is"><button type="button" value="browser" aria-pressed="true">Browser game (.zip)</button><button type="button" value="windows" aria-pressed="false">Windows game (.exe)</button></div>
+      <div class="part" id="browser-part">
       <div class="pick"><button class="button" id="pick" type="button"><%- icon('plus') %>Choose its zip</button><input id="zip" type="file" accept=".zip,application/zip" hidden><p id="picked" role="status"></p><button class="button" id="drop" type="button" hidden><%- icon('trash') %>Remove it</button></div>
       <p class="help">A zip with the <b>web version</b> of your game, not the project itself. Unity, Godot, GameMaker and others can make one: <a href="/premieres/guide" target="_blank" rel="noopener">see the game upload guide</a>. The zip stays on your computer. Nothing is uploaded.</p>
+      </div>
+      <div class="part" id="windows-part" hidden>
+        <div class="pick"><a class="button" href="/assets/PremiereHelper.exe" download><%- icon('arrow') %>Get Premiere Helper</a><p>Then open it. It is small, and nothing is installed.</p></div>
+        <p class="preview" id="helper" role="status"></p>
+        <p class="help">Your game runs on your computer as always. Premiere Helper gives the player's mouse and keys to the game's window, and to nothing else. If your browser asks whether this site may reach apps on your device, allow it. Windows may warn you, because the program is new: press More info, then Run anyway. <a href="/premieres/guide#windows" target="_blank" rel="noopener">How it works, and which games</a></p>
+      </div>
     </section>
     <section>
       <h2>2. When</h2>
@@ -42,6 +50,7 @@
     <div class="cols" id="stage">
       <section aria-label="The game">
         <iframe class="screen" id="game" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>
+        <div class="screen" id="own-view" hidden><video id="own" autoplay playsinline muted></video><p class="cover-text" id="own-cover"></p></div>
         <div class="row tools">
           <button class="button go" id="go" type="button"><%- icon('play') %>Go live</button>
           <button class="button" id="next" type="button"><%- icon('arrow') %>Next player</button>
@@ -49,7 +58,8 @@
           <button class="button" id="cancel" type="button"><%- icon('cross') %>Cancel the premiere</button>
           <button class="button" id="stop" type="button"><%- icon('cross') %>End the premiere</button>
         </div>
-        <p class="help">When you go live, the browser asks what to share. Choose <b>this tab</b>. Only the game is sent, not the rest of the page. A player can only reach the game, never your computer. For every new player the game starts from the beginning.</p>
+        <p class="help" id="browser-help">When you go live, the browser asks what to share. Choose <b>this tab</b>. Only the game is sent, not the rest of the page. A player can only reach the game, never your computer. For every new player the game starts from the beginning.</p>
+        <p class="help" id="windows-help" hidden>Open Premiere Helper and your game first. When you go live, the browser asks what to share: choose <b>the window of your game</b>. Then press <b>Let players in</b> in Premiere Helper. For every new player, take the game back to its beginning yourself. <b>Ctrl + Alt + S</b> stops the players at once.</p>
       </section>
       <section aria-labelledby="places-title">
         <h2 id="places-title">Players</h2>
@@ -67,5 +77,6 @@
 </div>
 <%- include('partials/live-scripts') %>
 <script src="/assets/live-game.js" defer></script>
+<script src="/assets/live-windows.js" defer></script>
 <script src="/assets/live-host.js" defer></script>
 <%- include('partials/bottom') %>

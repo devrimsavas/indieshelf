@@ -152,6 +152,8 @@ export function premiereRoutes(db: DB, config: Config): Router {
   // ---- the creator's side
   const myGames = (userId: number) => db.prepare('SELECT id, title FROM public_games WHERE user_id = ? ORDER BY title').all(userId) as { id: number; title: string }[];
   router.get('/host', requireUser, (req, res) => {
+    // Premiere Helper, on the creator's own computer: see public/live-windows.js.
+    res.set('Content-Security-Policy', String(res.getHeader('Content-Security-Policy')).replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:47811"));
     res.render('live-host', { title: 'Your premiere', minutes: MINUTES, most: MOST_PLACES, games: myGames(req.user!.id), chosen: Number(req.query.game) || null, siteUrl: config.appUrl });
   });
   const member = (req: Request, res: Response, next: NextFunction): void => { if (req.user) next(); else res.sendStatus(401); };

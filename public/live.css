@@ -18,7 +18,9 @@ iframe.screen { border-radius: 0; } /* round corners would show the page behind 
 .cover-text:empty { display: none; }
 .sign { position: absolute; top: 10px; padding: 2px 10px; border-radius: 6px; background: #0d0f1fd9; font-size: 13px; pointer-events: none; }
 .sign.left { left: 10px; } .sign.right { right: 10px; }
-.screen[data-playing] .sign { display: none; } /* nothing in front of the game */
+.take-mouse { left: 50%; margin: 0; transform: translateX(-50%); white-space: nowrap; }
+
+.screen[data-playing] .sign:not(.take-mouse) { display: none; } /* nothing in front of the game */
 .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; min-height: 24px; margin-top: 10px; font-weight: 600; }
 .tools { align-items: center; margin-top: 12px; }
 .delay { font-size: 14px; color: var(--muted); }
@@ -59,6 +61,8 @@ div.screen { box-shadow: 0 0 0 1px var(--line-soft); }
 .when { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
 .preview { margin: 0; padding: 9px 14px; border-radius: 8px; background: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
 .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.part { display: grid; gap: 12px; }
+.kind { justify-self: start; }
 .pick p { margin: 0; overflow-wrap: anywhere; }
 #notes ul { margin: 8px 0 14px; padding: 0; list-style: none; }
 #notes li { padding: 10px 0; border-top: 1px solid var(--line-soft); }

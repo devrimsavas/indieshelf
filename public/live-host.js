@@ -5,6 +5,26 @@
   const game = el('game');
   let show = null, stream = null, player = null, turn = null, ended = false;
 
+  // ---- a browser game runs in this page, a Windows game runs by itself and gets its keys through Premiere Helper
+  const helper = window.liveWindows;
+  let kind = 'browser';
+  const isWindows = () => kind === 'windows';
+  function choose(next) {
+    kind = next === 'windows' ? 'windows' : 'browser';
+    try { localStorage.setItem('live-kind', kind); } catch { /* storage is off */ }
+    for (const b of el('kind').children) b.setAttribute('aria-pressed', String(b.value === kind));
+    for (const id of ['browser-part', 'browser-help', 'game', 'restart']) el(id).hidden = isWindows();
+    for (const id of ['windows-part', 'windows-help', 'own-view']) el(id).hidden = !isWindows();
+    if (isWindows()) helper.start(); else helper.stop();
+    drawHelper();
+  }
+  function drawHelper() {
+    const s = helper.state;
+    el('helper').textContent = s.connected ? '\u2713 Premiere Helper is open and connected.' : '\u2026 Waiting for Premiere Helper. You can announce the premiere without it, and open it on the day.';
+    el('own-cover').textContent = stream ? '' : s.connected ? 'Premiere Helper is connected. Open your game, then press Go live.' : 'Open Premiere Helper and your game.';
+  }
+  el('kind').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { say(''); choose(b.value); } });
+
   // ---- the plan
   const plan = el('plan');
   const field = plan.elements;
@@ -69,7 +89,7 @@
   window.liveGame?.last().then((title) => title && picked(`${title} is still here from last time. Is it the right one?`)).catch((e) => console.warn(e));
   plan.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!ready) return say('Choose the zip of your game first.');
+    if (!isWindows() && !ready) return say('Choose the zip of your game first.');
     const [startsAt, endsAt] = times();
     void act('prepare', { game: field.game.value, note: field.note.value, minutes: field.minutes.value, startsAt, endsAt });
   });
@@ -80,6 +100,7 @@
     plan.hidden = Boolean(show) || 'empty' in plan.dataset;
     el('end').hidden = !over;
     el('stage').hidden = over;
+    if (over && !ended && isWindows()) { stopPicture(); helper.over(); }
     el('desk').hidden = !show;
     el('public').href = show ? `/premieres/${show.id}` : '/premieres';
     if (!show) return;
@@ -90,10 +111,10 @@
       player = show.player;
       link.play(player);
     }
-    if (turn !== null && show.turn > turn) void fresh(); // the next one starts at the beginning
+    if (turn !== null && show.turn > turn && !isWindows()) void fresh(); // the next one starts at the beginning
     turn = show.turn;
     const current = show.places.find((p) => p.state === 'playing' || p.state === 'called');
-    el('go').hidden = show.phase === 'over' || show.picture;
+    el('go').hidden = show.phase === 'over' || show.picture || (isWindows() && Boolean(stream));
     el('go').lastChild.textContent = show.phase === 'live' ? 'Share the picture again' : 'Go live';
     el('next').hidden = show.phase !== 'live' || !current;
     el('stop').hidden = show.phase !== 'live';
@@ -114,6 +135,7 @@
     });
     drawNotes();
     who();
+    settle();
   });
   /** One line that says what is going on, and one that says what to do now. */
   function who() {
@@ -121,12 +143,14 @@
     const booked = show?.places.filter((p) => p.state === 'booked').length;
     const [now, next] = !show ? ['', '']
       : show.phase === 'over' ? ['', '']
+        : isWindows() && stream && !helper.state.reaches ? [show.phase === 'live' ? 'Your players are waiting, and the clock stands still.' : 'One step to go.',
+          !helper.state.connected ? 'Open Premiere Helper.' : !helper.state.open ? 'Press Let players in, in Premiere Helper.' : 'Click your game, so that it is in front. A minimized game cannot be played.']
         : show.phase === 'before' ? [`Announced for ${hour(show.startsAt)}. ${booked === 1 ? '1 person has' : `${booked} people have`} booked.`, 'Press Go live when it is time. Up to an hour early is fine, the times move along.']
           : !show.picture ? ['Nobody sees the game right now.', 'Press Share the picture again. The clock stands still, and after 10 minutes the premiere ends by itself.']
             : !current ? ['You are live. Nobody is waiting.', 'As soon as somebody books a free time, it is their turn.']
               : show.away ? [`${current.name} is gone.`, `If they are not back in ${seconds(show.away)} seconds, the next player gets the turn.`]
                 : current.state === 'playing' ? [`${current.name} is playing, ${left(show.until)} left.`, 'Nothing to do. Watch where they stop and what they miss.']
-                  : [`Waiting for ${current.name}, ${left(show.until)} left.`, 'They have to press Start playing on their page.'];
+                  : [`Waiting for ${current.name}, ${left(show.until)} left.`, isWindows() ? 'Take your game back to its beginning. They press Start playing on their page.' : 'They have to press Start playing on their page.'];
     el('who').textContent = now;
     el('todo').textContent = next;
   }
@@ -139,13 +163,13 @@
     game.contentWindow.location.reload();
   }
   async function forget() {
-    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name', 'live-key'].includes(name)) localStorage.removeItem(name);
+    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name', 'live-key', 'live-kind'].includes(name)) localStorage.removeItem(name);
     for (const base of await indexedDB.databases?.() ?? []) indexedDB.deleteDatabase(base.name);
   }
   el('copy').addEventListener('click', async () => { el('address').select(); try { await navigator.clipboard.writeText(el('address').value); el('copy').textContent = '\u2713 Copied'; } catch { document.execCommand('copy'); } });
   el('cancel').addEventListener('click', () => act('clear'));
   el('again').addEventListener('click', () => act('clear'));
-  el('finish').addEventListener('click', async () => { if (await act('clear')) await dropGame(); });
+  el('finish').addEventListener('click', async () => { if (await act('clear') && !isWindows()) await dropGame(); });
   el('stop').addEventListener('click', () => { stopPicture(); void act('stop'); });
   addEventListener('beforeunload', (e) => { if (show?.phase === 'live') e.preventDefault(); });
 
@@ -161,9 +185,52 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   });
 
-  // ---- the picture: this tab, cut down to the game
+  // ---- the picture of a Windows game: its window
+  async function shareWindow() {
+    if (!helper.state.connected) return say('Open Premiere Helper first. It is the small program that gives the players\u2019 keys to your game.');
+    let taken;
+    try {
+      taken = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 60 }, cursor: 'never', displaySurface: 'window' }, audio: { suppressLocalAudioPlayback: false }, windowAudio: 'window',
+        selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude', monitorTypeSurfaces: 'exclude',
+      });
+    } catch { return say('Nothing is shared, so nobody can see the game.'); }
+    const [picture] = taken.getVideoTracks();
+    if (picture.getSettings().displaySurface !== 'window') {
+      for (const t of taken.getTracks()) t.stop();
+      return say('Choose the window of your game, not a tab or the whole screen. Nothing was sent.');
+    }
+    picture.contentHint = 'motion';
+    picture.addEventListener('ended', () => { stopPicture(); void act('paused'); });
+    stream = taken;
+    el('own').srcObject = taken;
+    el('go').hidden = true;
+    helper.propose(picture.label);
+    drawHelper();
+    who();
+    settle();
+  }
+  // The premiere is live exactly as long as the player can reach the game. A short moment in another window does not count.
+  let settling = false, sent = null, pause = null;
+  async function settle() {
+    if (!isWindows() || !stream || !show || show.phase === 'over' || settling) return;
+    const reaches = helper.state.reaches;
+    if (reaches) { clearTimeout(pause); pause = null; }
+    if (reaches && !show.picture) {
+      settling = true;
+      const mine = stream;
+      if (!await act('live')) stopPicture();
+      else if (sent !== mine && stream === mine) { sent = mine; await link.start(mine).catch((e) => console.warn(e)); }
+      settling = false;
+      settle();
+    } else if (!reaches && show.picture) pause ??= setTimeout(() => { pause = null; if (!helper.state.reaches) void act('paused'); }, 1500);
+  }
+  helper.watch(() => { drawHelper(); who(); settle(); });
+
+  // ---- the picture of a browser game: this tab, cut down to the game
   el('go').addEventListener('click', async () => {
     if (!window.CropTarget) return say('Please use Chrome or Edge on a computer for this page. Players can use any browser.');
+    if (isWindows()) return shareWindow();
     let taken;
     try {
       taken = await navigator.mediaDevices.getDisplayMedia({
@@ -186,18 +253,21 @@
     for (const t of stream?.getTracks() ?? []) t.stop();
     link.stop();
     stream = null;
+    el('own').srcObject = null;
+    drawHelper();
   }
 
   // ---- what the player does goes to the game, and only to the game
   const link = window.liveVideo.sender((id, m, answer) => {
-    if (typeof m?.ping === 'number') answer({ pong: m.ping });
+    if (typeof m?.ping === 'number') answer({ pong: m.ping, looks: isWindows() && helper.state.looks });
     else if (id === player) toGame(m); // everybody else only watches, whatever their page sends
   });
-  const toGame = (m) => { game.contentWindow?.postMessage({ indieShelf: m }, location.origin); };
+  const toGame = (m) => { if (isWindows()) helper.play(m); else game.contentWindow?.postMessage({ indieShelf: m }, location.origin); };
   const connect = () => {
     const page = game.contentDocument;
     if (!page?.head || page.URL === 'about:blank' || page.getElementById('indie-shelf-input')) return;
     page.head.append(Object.assign(page.createElement('script'), { id: 'indie-shelf-input', src: '/assets/live-input.js' }));
   };
   game.addEventListener('load', connect);
+  try { choose(localStorage.getItem('live-kind')); } catch { choose('browser'); }
 })();

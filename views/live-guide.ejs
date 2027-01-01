@@ -12,7 +12,9 @@ const engines = [
 %><%- include('partials/top') %>
 <div class="wrap live" id="live" data-page="guide">
   <%- include('partials/live-bar', { here: 'guide' }) %>
-  <header><h1>Game upload guide</h1><p>A premiere needs the web version of your game, in one zip. If your game already plays in the browser on itch.io, you have it: take the same zip.</p></header>
+  <header><h1>Game upload guide</h1><p>There are two ways. A <b>browser game</b> runs inside the page, from one zip. A <a href="#windows"><b>Windows game</b></a> runs on your computer as always, and you upload nothing at all.</p></header>
+  <h2 class="part-title">Browser games</h2>
+  <p>A premiere needs the web version of your game, in one zip. If your game already plays in the browser on itch.io, you have it: take the same zip.</p>
   <div class="facts">
     <div><h2>What goes in</h2><p>The files your engine exports for the web. There must be an <b>index.html</b> among them.</p></div>
     <div><h2>What does not</h2><p>Not the project, not the source code, and not the Windows version (.exe).</p></div>
@@ -23,13 +25,25 @@ const engines = [
     <% engines.forEach(([name, steps, note]) => { %><section><h3><%= name %></h3><ol><% steps.forEach((s) => { %><li><%= s %></li><% }) %></ol><% if (note) { %><p><%= note %></p><% } %></section>
     <% }) %>
   </div>
-  <h2 class="part-title">Unreal, and games that only run on Windows</h2>
-  <p class="empty">Not yet. A big game needs another way, where it runs as a normal program and only its picture is sent. We are working on it, and Unreal comes first.</p>
+  <h2 class="part-title" id="windows">Windows games: Unreal, Unity, Godot and others</h2>
+  <p>The browser sends the picture of your game's window. A small program, Premiere Helper, gives the player's mouse and keys to that window.</p>
+  <ol class="checks">
+    <li>Get <a href="/assets/PremiereHelper.exe" download>Premiere Helper</a> and open it. It needs Windows 10 or 11. Nothing is installed: when you are done, delete the file. Windows may warn you, because the program is new: press More info, then Run anyway.</li>
+    <li>Open your game in a window, or full screen without its own screen mode, often called borderless.</li>
+    <li>On <a href="/premieres/host">Show your game</a>, choose Windows game. When you go live, share the window of your game.</li>
+    <li>In Premiere Helper, press Let players in.</li>
+    <li>For every new player, take the game back to its beginning.</li>
+  </ol>
+  <div class="facts">
+    <div><h2>What a player can reach</h2><p>The inside of your game's window, and nothing else. Ctrl, Alt and the Windows key never get through, and neither does the title bar. Ctrl + Alt + S on your keyboard stops the player at once. If your game itself opens files or web pages, take that out of the version you show.</p></div>
+    <div><h2>In front or behind</h2><p>Unity and Unreal games usually have to stay in front, so the player has your mouse and keyboard during the show. A Godot game can lie behind other windows while you go on working.</p></div>
+    <div><h2>What is tested</h2><p>We tried it with a Godot game. Unity and Unreal should work too, but we could not try them yet, so please <a href="/feedback">tell us how it went</a>. Games with protection against cheating do not work, and gamepads do not work yet.</p></div>
+  </div>
   <h2 class="part-title">Try it before the evening</h2>
   <ol class="checks">
     <li>Open <a href="/premieres/host">Show your game</a> in Chrome or Edge on your computer. Players can use any browser.</li>
-    <li>Choose your zip, announce a premiere and go live.</li>
-    <li>Open the players' page in a second window, book a time and play. If it works for you, it works for them.</li>
+    <li>Choose your game, announce a premiere and go live.</li>
+    <li>Open the players' page on your phone, or on another computer, book a time and play. A browser game you can also try in a second window.</li>
     <li>For the evening: use a cable instead of Wi-Fi if you can, close other downloads, and keep your computer from going to sleep.</li>
   </ol>
 </div>
