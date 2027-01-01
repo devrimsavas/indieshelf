@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -14,11 +17,16 @@ internal sealed class MainForm : Form
     private readonly JavaScriptSerializer json = new() { MaxJsonLength = 4096, RecursionLimit = 6 };
     private readonly Timer watch = new() { Interval = 150 };
     private string told = "";
+    private int ticks;
+    private IntPtr chosen; // the same game chosen again keeps what the creator picked below it
 
     private readonly Label site = new() { AutoSize = true };
     private readonly ComboBox games = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-    private readonly RadioButton front = new() { AutoSize = true, Text = "The game stays in front" };
-    private readonly RadioButton behind = new() { AutoSize = true, Text = "The game can be behind other windows" };
+    private readonly Button open = new() { AutoSize = true, Text = "Open my game\u2026", FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 3, 8, 3), Margin = new Padding(3, 3, 3, 8) };
+    private readonly RadioButton front = new() { AutoSize = true };
+    private readonly RadioButton behind = new() { AutoSize = true };
+    private Process? opened; // started with the button, its window is not there yet
+    private DateTime openedAt;
     private readonly Button go = new() { AutoSize = true, Padding = new Padding(14, 6, 14, 6), FlatStyle = FlatStyle.Flat, Margin = new Padding(3, 12, 3, 6) };
     private readonly Label state = new() { AutoSize = true };
     private readonly TableLayoutPanel choices;
@@ -36,17 +44,19 @@ internal sealed class MainForm : Form
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(470, 440);
+        ClientSize = new Size(470, 520);
         go.BackColor = Color.FromArgb(0xEA, 0xB3, 0x08);
 
         choices = Column();
         choices.Controls.Add(Heading("1. Your game"));
+        choices.Controls.Add(open);
+        choices.Controls.Add(Note("Or open it yourself as always, and choose it here:"));
         choices.Controls.Add(games);
-        choices.Controls.Add(Heading("2. How you show it"));
+        choices.Controls.Add(Heading("2. While somebody plays"));
         choices.Controls.Add(front);
-        choices.Controls.Add(Note("For Unity, Unreal and most others. The player has your mouse and keyboard, so leave the computer alone. If you switch to another window, the player waits."));
+        choices.Controls.Add(Note("The player has your mouse and keyboard, so leave the computer alone. If you go to another window, the player waits."));
         choices.Controls.Add(behind);
-        choices.Controls.Add(Note("You can go on using your computer. Works with Godot. If the game does not react, take the other one."));
+        choices.Controls.Add(Note("You can go on using your computer. If the game does not react to the player, take the first one."));
         var all = Column();
         all.Dock = DockStyle.Fill;
         all.Padding = new Padding(16, 12, 16, 12);
@@ -54,8 +64,9 @@ internal sealed class MainForm : Form
         foreach (Control wide in new Control[] { site, state }) { wide.MinimumSize = new Size(430, 40); wide.MaximumSize = new Size(430, 0); } // two lines, so nothing jumps
         Controls.Add(all);
 
+        open.Click += (_, _) => OpenGame();
         games.DropDown += (_, _) => Fill();
-        games.SelectedIndexChanged += (_, _) => { if (games.SelectedItem is GameWindow game) { front.Checked = !game.WorksBehind; behind.Checked = game.WorksBehind; } Draw(); };
+        games.SelectedIndexChanged += (_, _) => { if (games.SelectedItem is GameWindow game && game.Handle != chosen) { chosen = game.Handle; front.Checked = !game.WorksBehind; behind.Checked = game.WorksBehind; } Draw(); };
         go.Click += (_, _) => { if (player.Game is null) Begin(); else Stop(); };
         watch.Tick += (_, _) => Look();
         line.Heard += Hear;
@@ -86,18 +97,42 @@ internal sealed class MainForm : Form
     private void Fill(long handle = 0)
     {
         if (player.Game is not null) return;
-        handle = handle != 0 ? handle : (games.SelectedItem as GameWindow)?.Handle.ToInt64() ?? 0;
+        long before = (games.SelectedItem as GameWindow)?.Handle.ToInt64() ?? 0;
         var found = GameWindow.All();
         games.BeginUpdate();
         games.Items.Clear();
         games.Items.AddRange(found.Cast<object>().ToArray());
         games.EndUpdate();
-        games.SelectedItem = found.FirstOrDefault(g => g.Handle.ToInt64() == handle);
+        games.SelectedItem = found.FirstOrDefault(g => g.Handle.ToInt64() == handle) ?? found.FirstOrDefault(g => g.Handle.ToInt64() == before);
     }
+
+    /// <summary>Starts the game for the creator and chooses its window as soon as it is there.</summary>
+    private void OpenGame()
+    {
+        using var ask = new OpenFileDialog { Title = "Choose your game", Filter = "Games (*.exe)|*.exe" };
+        if (ask.ShowDialog(this) != DialogResult.OK) return;
+        try { opened = Process.Start(new ProcessStartInfo(ask.FileName) { WorkingDirectory = Path.GetDirectoryName(ask.FileName)!, UseShellExecute = true }); }
+        catch (Win32Exception) { state.Text = "Windows could not open this game."; return; }
+        openedAt = DateTime.Now;
+        state.Text = "Opening your game\u2026";
+    }
+    private void FindOpened()
+    {
+        if (opened is null || player.Game is not null) return;
+        // Some games are started by a small program that leaves at once, so another window that came since then counts too.
+        var all = GameWindow.All();
+        var found = all.FirstOrDefault(g => g.ProcessId == opened.Id) ?? all.FirstOrDefault(IsNew);
+        if (found is null && (DateTime.Now - openedAt).TotalSeconds < 90) return;
+        opened = null;
+        if (found is null) { state.Text = "No window of this game was found. Open it yourself and choose it in the list."; return; }
+        Fill(found.Handle.ToInt64());
+        state.Text = "Your game is open. Now press Let players in.";
+    }
+    private bool IsNew(GameWindow game) { try { using var process = Process.GetProcessById(game.ProcessId); return process.StartTime >= openedAt.AddSeconds(-2); } catch (Exception e) when (e is Win32Exception or InvalidOperationException or ArgumentException) { return false; } }
 
     private void Begin()
     {
-        if (games.SelectedItem is not GameWindow game || !game.Exists) { Fill(); state.Text = "Open your game and choose it in the list."; return; }
+        if (games.SelectedItem is not GameWindow game || !game.Exists) { Fill(); state.Text = "First open your game, with the button at the top."; return; }
         if (!Player.MayReach(game)) { state.Text = "This game runs as administrator, and Windows lets nobody reach it. Start the game in the normal way."; return; }
         player.Start(game, front.Checked);
         if (game.Minimized) Native.ShowWindow(game.Handle, 9);
@@ -125,6 +160,7 @@ internal sealed class MainForm : Form
     private void Look()
     {
         if (player.Game is { Exists: false }) { player.Stop(); Fill(); Draw(); state.Text = "The game was closed."; }
+        if (opened is not null && ++ticks % 5 == 0) FindOpened();
         bool reaches = player.Reaches;
         if (!reaches) player.LetGo();
         string now = json.Serialize(new { game = player.Game?.Title ?? "", front = player.Front, open = player.Game is not null, reaches, looks = player.Looks });
@@ -136,11 +172,14 @@ internal sealed class MainForm : Form
 
     private void Draw()
     {
-        bool open = player.Game is not null;
+        bool isOpen = player.Game is not null;
         site.Text = line.Connected ? "\u2713 Connected to your premiere page" : "\u2026 Waiting for your premiere page. Open \u201CShow your game\u201D on Indie Shelf and choose \u201CWindows game\u201D.";
-        choices.Enabled = !open;
-        go.Text = open ? "\u25A0 Stop the players" : "\u25B6 Let players in";
-        state.Text = !open ? "" : player.Reaches ? $"Players can play {player.Game!.Title}." : player.Game!.Minimized ? "The game is minimized. Bring it back, the player waits." : "The player waits. Click your game to bring it to the front.";
+        bool? fits = (games.SelectedItem as GameWindow)?.WorksBehind;
+        front.Text = "The game stays in front" + (fits == false ? "  (best for this game)" : "");
+        behind.Text = "The game can be behind other windows" + (fits == true ? "  (best for this game)" : "");
+        choices.Enabled = !isOpen;
+        go.Text = isOpen ? "\u25A0 Stop the players" : "\u25B6 Let players in";
+        state.Text = !isOpen ? "" : player.Reaches ? $"Players can play {player.Game!.Title}." : player.Game!.Minimized ? "The game is minimized. Bring it back, the player waits." : "The player waits. Click your game to bring it to the front.";
     }
 
     protected override void Dispose(bool disposing) { if (disposing) watch.Dispose(); base.Dispose(disposing); }

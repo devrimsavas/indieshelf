@@ -21,7 +21,7 @@
   function drawHelper() {
     const s = helper.state;
     el('helper').textContent = s.connected ? '\u2713 Premiere Helper is open and connected.' : '\u2026 Waiting for Premiere Helper. You can announce the premiere without it, and open it on the day.';
-    el('own-cover').textContent = stream ? '' : s.connected ? 'Premiere Helper is connected. Open your game, then press Go live.' : 'Open Premiere Helper and your game.';
+    el('own-cover').textContent = stream ? '' : !s.connected ? 'Open Premiere Helper.' : !s.open ? 'In Premiere Helper, open your game and press Let players in.' : 'Your game is ready. Press Go live.';
   }
   el('kind').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { say(''); choose(b.value); } });
 

@@ -26,6 +26,7 @@ internal sealed class GameWindow
 
     /// <summary>Unity and Unreal mostly read the mouse and the keys from Windows itself, and get them only while they are in front.</summary>
     public bool WorksBehind => kind is "Engine"; // the window of a Godot game
+    public int ProcessId { get { Native.GetWindowThreadProcessId(Handle, out int id); return id; } }
     public bool Exists => Native.IsWindow(Handle);
     public bool Minimized => Native.IsIconic(Handle);
     public bool InFront => Native.GetForegroundWindow() == Handle;
@@ -68,12 +69,15 @@ internal sealed class GameWindow
             string title = Text(Native.GetWindowText, window).Trim();
             Native.GetWindowThreadProcessId(window, out int id);
             if (title.Length == 0 || id == self) return true;
-            try { using var process = Process.GetProcessById(id); if (Forbidden.Contains(process.ProcessName)) return true; } catch { return true; }
+            try { using var process = Process.GetProcessById(id); if (Forbidden.Contains(process.ProcessName) || IsGodotEditor(process.ProcessName, title)) return true; } catch { return true; }
             found.Add(new GameWindow(window, title));
             return true;
         }, IntPtr.Zero);
         return found.OrderBy(w => w.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
+
+    // The editor of Godot looks like a game to Windows, but in it a stranger could change the project and run code.
+    private static bool IsGodotEditor(string process, string title) => process.StartsWith("Godot", StringComparison.OrdinalIgnoreCase) || title.EndsWith("Godot Engine", StringComparison.OrdinalIgnoreCase) || title.StartsWith("Godot Engine", StringComparison.OrdinalIgnoreCase);
 
     private static string Text(Func<IntPtr, StringBuilder, int, int> ask, IntPtr window) { var text = new StringBuilder(200); ask(window, text, text.Capacity); return text.ToString(); }
 }
