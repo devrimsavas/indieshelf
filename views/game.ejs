@@ -19,7 +19,7 @@
       <% const making = g.dev_status === 'in_development'; if (making) { %><p class="plan"><%- icon('calendar') %><span><b>In development</b><%= plannedFor(g.planned_release) ?? 'No release date yet' %></span></p><% } %>
       <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%- icon("visit") %><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
       <% if (testing) { %><div class="wants"><h2>Testers wanted</h2><% if (g.test_note) { %><p><%= g.test_note %></p><% } %><a class="button wide" href="/games/<%= encodeURIComponent(g.slug) %>/test"><%- icon("check") %>Test this game</a></div><% } %>
-      <% if (premiere) { %><a class="button wide go" href="/premieres/<%= premiere.id %>"><%- icon('play') %><%= premiere.phase === 'live' ? 'Live now: watch and play' : 'Premiere announced: book a time' %></a><% } %>
+      <% if (premiere) { %><a class="button wide go" href="/premieres/<%= premiere.id %>"><%- icon('play') %><%= premiere.phase === 'live' ? (premiere.picture_on ? 'Live now: watch and play' : 'Its premiere is paused') : 'Premiere announced: book a time' %></a><% } %>
       <% if (playedLive) { %><p class="plan"><%- icon('play') %><span><b>Played live</b>by <%= playedLive === 1 ? '1 person' : `${playedLive} people` %> in a premiere</span></p><% } %>
       <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
       <dl>

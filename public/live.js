@@ -18,13 +18,13 @@
     const end = hour(show.startsAt + show.places.length * show.minutes * 60_000);
     const current = show.places.find((p) => p.state === 'playing' || p.state === 'called');
     const me = mine();
-    el('news').replaceChildren(node('b', show.phase === 'live' ? 'Live now' : `Starts at ${hour(show.startsAt)}`), ` ${show.title}. ${free === 1 ? '1 time is still free' : free ? `${free} times are still free` : 'All times are booked, but everybody can watch'}`);
+    el('news').replaceChildren(node('b', show.phase === 'live' ? (show.picture ? 'Live now' : 'Paused') : `Starts at ${hour(show.startsAt)}`), ` ${show.title}. ${free === 1 ? '1 time is still free' : free ? `${free} times are still free` : 'All times are booked, but everybody can watch'}`);
     el('when').textContent = `${new Date(show.startsAt).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}, ${hour(show.startsAt)} to ${end}, your time. Played live from its creator's own computer.`;
     el('minutes').textContent = show.minutes;
     el('note').hidden = !show.note;
     el('note').lastElementChild.textContent = show.note;
     el('watching').textContent = `${show.watching} here`;
-    el('sign').textContent = show.phase === 'live' && show.picture ? '\u25CF Live' : show.phase === 'over' ? 'Over' : 'Not live yet';
+    el('sign').textContent = show.phase === 'live' && show.picture ? '\u25CF Live' : show.phase === 'over' ? 'Over' : show.phase === 'live' ? 'Paused' : 'Not live yet';
     const played = show.places.some((p) => p.yours && ['playing', 'played', 'left'].includes(p.state));
     el('tell').hidden = !played;
     el('name-field').hidden = Boolean(me) || show.phase === 'over';
@@ -60,7 +60,7 @@
   function cover() {
     const seen = show?.picture && video.srcObject && video.videoWidth > 0;
     el('cover').textContent = seen ? '' : !show ? '' : show.phase === 'over' ? 'This premiere is over'
-      : show.phase === 'before' ? `The picture starts at ${hour(show.startsAt)}` : show.picture ? 'Connecting...' : 'The picture stopped. Waiting for the creator, the clock stands still.';
+      : show.phase === 'before' ? `The picture starts at ${hour(show.startsAt)}` : show.picture ? 'Connecting...' : 'The creator is away for a moment. The clock stands still. If they do not come back in 10 minutes, the premiere ends.';
     el('full').hidden = !seen;
     el('sound').hidden = !seen || !video.srcObject.getAudioTracks().length || !video.muted;
   }

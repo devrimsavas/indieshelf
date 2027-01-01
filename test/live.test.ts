@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
-import { AWAY_MS, MOST_PLACES, Show, WAIT_MS } from '../src/live.js';
+import { AWAY_MS, LOST_MS, MOST_PLACES, Show, WAIT_MS } from '../src/live.js';
 import { loadConfig } from '../src/config.js';
 import { MOST_LIVE, videoPass } from '../src/routes/premieres.js';
 import { startSite, type Visitor } from './helpers.js';
@@ -129,7 +129,7 @@ it('goes on after a restart of the site', async () => {
   show.tell(KEY(1), 'Nice');
   const again = Show.load(show.save(), () => clock.now);
   assert.equal(again.picture, false);
-  clock.now += 30 * MIN; // the site was away, and the creator takes a while
+  clock.now += 9 * MIN; // the site was away, and the creator takes a while
   assert.equal(again.tick(), false);
   again.back(KEY(1));
   again.goLive();
@@ -192,7 +192,7 @@ it('stops the clock while the picture is gone', () => {
   show.begin(KEY(1));
   wait(MIN);
   show.picture = false;
-  for (let i = 0; i < 20; i++) assert.equal(wait(MIN), false);
+  for (let i = 0; i < 9; i++) assert.equal(wait(MIN), false);
   show.goLive();
   assert.equal(wait(4 * MIN - 1), false);
   assert.equal(wait(1), true);
@@ -249,4 +249,35 @@ it('gives a pass for the video server on which only the creator can send a pictu
   assert.equal(read(videoPass(video!, 'creator-1', 'x', false)).iss, 'premiere');
   assert.throws(() => loadConfig({ LIVEKIT_URL: 'wss://live.example.com', LIVEKIT_KEY: 'premiere', LIVEKIT_SECRET: 'short' }));
   assert.throws(() => loadConfig({ LIVEKIT_URL: 'https://live.example.com', LIVEKIT_KEY: 'premiere', LIVEKIT_SECRET: secret }));
+});
+
+it('ends by itself when the creator just closes the page, or when nobody is left to play', () => {
+  const closed = planned(5);
+  closed.show.take(0, 'Mia', KEY(1));
+  closed.show.goLive();
+  closed.show.begin(KEY(1));
+  closed.show.picture = false;
+  closed.show.picture = false; // said twice, counted from the first time
+  assert.equal(closed.wait(LOST_MS - 1), false);
+  assert.equal(closed.wait(1), true);
+  assert.equal(closed.show.phase, 'over');
+  assert.equal(closed.show.played, 1);
+
+  const empty = planned(5); // six times, and nobody came
+  empty.show.goLive();
+  assert.equal(empty.wait(30 * MIN + LOST_MS - 1), false);
+  assert.equal(empty.wait(1), true);
+  assert.equal(empty.show.phase, 'over');
+});
+
+it('does not say "Live now" while the creator is away', async (t) => {
+  const s = await evening(t);
+  await s.host('prepare', s.plan());
+  const line = await s.open('/premieres/host/events', s.creator);
+  await s.host('live');
+  for (const path of ['/', '/premieres']) assert.match((await s.guest.get(path)).body, /Live now/);
+  line.close();
+  await new Promise((ok) => setTimeout(ok, 80));
+  for (const path of ['/', '/premieres', '/games/tin-harbor']) assert.doesNotMatch((await s.guest.get(path)).body, /Live now/);
+  assert.match((await s.guest.get('/premieres')).body, /Paused/);
 });

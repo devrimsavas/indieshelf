@@ -19,7 +19,7 @@ const NOTE_DAYS = 30;
 
 interface Person { id: string; key: string; host: boolean; ip: string; res: Response }
 interface Hall { userId: number; id: number | null; show: Show | null; people: Person[]; bookedFrom: Map<string, string> }
-export interface Card { id: number; phase: string; starts_at: string; title: string; slug: string; summary: string; creator: string; creator_slug: string; user_id: number; picture: string | null; free: number; times: number; minutes: number }
+export interface Card { id: number; phase: string; starts_at: string; title: string; slug: string; summary: string; creator: string; creator_slug: string; user_id: number; picture: string | null; free: number; times: number; minutes: number; picture_on: boolean }
 
 /** A pass for the video server, valid for one person and one creator's room. Only the creator may send a picture. */
 export function videoPass(video: NonNullable<Config['video']>, room: string, identity: string, isHost: boolean, now = Date.now()): string {
@@ -40,7 +40,7 @@ export function openPremieres(db: DB, id?: number): Card[] {
       (SELECT file FROM public_screenshots s WHERE s.game_id = g.id ORDER BY s.position, s.id LIMIT 1) AS picture
     FROM premieres p JOIN public_games g ON g.id = p.game_id JOIN users u ON u.id = p.user_id
     WHERE p.phase IN ('before', 'live'${id === undefined ? '' : ", 'over'"}) AND (@id IS NULL OR p.id = @id) ORDER BY p.phase = 'live' DESC, p.starts_at, p.id LIMIT 100`).all({ id: id ?? null }) as (Card & { state: string })[];
-  return rows.map(({ state, ...card }) => { const { plan, places } = JSON.parse(state) as Show; return { ...card, minutes: plan.minutes, times: places.length, free: places.filter((p) => p.state === 'free').length }; });
+  return rows.map(({ state, ...card }) => { const { plan, places, picture } = JSON.parse(state) as Show; return { ...card, picture_on: Boolean(picture), minutes: plan.minutes, times: places.length, free: places.filter((p) => p.state === 'free').length }; });
 }
 
 export function premiereRoutes(db: DB, config: Config): Router {
@@ -52,13 +52,15 @@ export function premiereRoutes(db: DB, config: Config): Router {
   for (const row of db.prepare("SELECT id, user_id, state FROM premieres WHERE phase <> 'cleared'").all() as { id: number; user_id: number; state: string }[]) {
     halls.set(row.user_id, { userId: row.user_id, id: row.id, show: Show.load(row.state), people: [], bookedFrom: new Map() });
   }
+  // The stored picture is from before the restart: nobody is connected yet.
+  for (const hall of halls.values()) if (hall.show) db.prepare('UPDATE premieres SET state = ? WHERE id = ?').run(hall.show.save(), hall.id);
   const hallOf = (userId: number): Hall => {
     let hall = halls.get(userId);
     if (!hall) halls.set(userId, hall = { userId, id: null, show: null, people: [], bookedFrom: new Map() });
     return hall;
   };
   const keep = (hall: Hall): void => {
-    if (!hall.show || hall.id === null) return;
+    if (!hall.show || hall.id === null || !db.open) return; // closed: the site is stopping
     db.prepare("UPDATE premieres SET state = ?, phase = ?, starts_at = ?, played = ?, ended_at = CASE WHEN ? = 'over' THEN coalesce(ended_at, ?) END WHERE id = ?")
       .run(hall.show.save(), hall.show.phase, new Date(hall.show.plan.startsAt).toISOString(), hall.show.played, hall.show.phase, now(), hall.id);
   };
@@ -114,7 +116,7 @@ export function premiereRoutes(db: DB, config: Config): Router {
       clearInterval(alive);
       if (!hall.people.includes(me)) return; // a newer page took over
       hall.people = hall.people.filter((p) => p !== me);
-      if (isHost) { if (hall.show) hall.show.picture = false; } else {
+      if (isHost) { if (hall.show) { hall.show.picture = false; keep(hall); } } else {
         hall.show?.gone(key);
         const host = hostOf(hall);
         if (host) send(host, 'went', { id: me.id });
@@ -272,7 +274,7 @@ export function premiereRoutes(db: DB, config: Config): Router {
   outer.use('/premieres', router);
   // One line for the top of the front page.
   outer.get('/', (_req, res, next) => {
-    const [next24] = openPremieres(db).filter((p) => p.phase === 'live' || Date.parse(p.starts_at) < Date.now() + 86_400_000);
+    const [next24] = openPremieres(db).filter((p) => (p.phase === 'live' && p.picture_on) || (p.phase === 'before' && Date.parse(p.starts_at) < Date.now() + 86_400_000));
     res.locals.premiere = next24 ?? null;
     next();
   });

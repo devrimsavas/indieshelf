@@ -28,5 +28,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     server.close(() => { db.close(); process.exit(0); });
     server.closeIdleConnections();
+    setTimeout(() => server.closeAllConnections(), 1000); // open premiere pages never end by themselves, and connect again by themselves
   });
 }

@@ -12,6 +12,8 @@ export const MOST_NOTES = 10;
 export const EARLY_MS = 60 * 60_000;
 /** An announced premiere that did not begin this long after its last turn is not going to happen. */
 export const LATE_MS = 60 * 60_000;
+/** A live premiere ends by itself when the picture is away for this long, or this long after its last time when nobody plays. */
+export const LOST_MS = 10 * 60_000;
 
 type PlaceState = 'free' | 'booked' | 'called' | 'playing' | 'played' | 'left' | 'missed';
 interface Place { state: PlaceState; name: string; key: string }
@@ -36,7 +38,8 @@ export interface PublicShow {
 
 export class Show {
   phase: 'before' | 'live' | 'over' = 'before';
-  picture = false;
+  private shown = false;
+  private lostAt: number | null = null;
   until: number | null = null;
   away: number | null = null;
   turn = 0;
@@ -49,15 +52,22 @@ export class Show {
     this.places = Array.from({ length: plan.places }, () => ({ state: 'free', name: '', key: '' }));
   }
 
+  get picture(): boolean { return this.shown; }
+  set picture(on: boolean) {
+    if (on) this.lostAt = null;
+    else if (this.shown || this.lostAt === null) this.lostAt = this.now();
+    this.shown = on;
+  }
+
   /** Everything needed to go on after a restart of the site. */
   save(): string {
-    const { plan, phase, until, turn, places, notes } = this;
-    return JSON.stringify({ plan, phase, until, turn, places, notes });
+    const { plan, phase, picture, until, turn, places, notes } = this;
+    return JSON.stringify({ plan, picture, phase, until, turn, places, notes });
   }
   static load(saved: string, now: () => number = Date.now): Show {
-    const { plan, places, notes, ...rest } = JSON.parse(saved) as Pick<Show, 'plan' | 'phase' | 'until' | 'turn' | 'places' | 'notes'>;
+    const { plan, places, notes, picture: _gone, ...rest } = JSON.parse(saved) as Pick<Show, 'plan' | 'phase' | 'picture' | 'until' | 'turn' | 'places' | 'notes'>;
     const show = new Show(plan, now);
-    Object.assign(show, rest, { lastTick: now() });
+    Object.assign(show, rest, { lastTick: now(), lostAt: now() });
     places.forEach((p, i) => Object.assign(show.places[i]!, p));
     show.notes.push(...notes);
     if (show.playerKey) show.away = now() + AWAY_MS; // nobody is connected yet, and the clock stands still until the picture is back
@@ -161,7 +171,8 @@ export class Show {
     const place = this.places[this.current];
     if (place?.state === 'playing') this.end(place, 'played');
     else if (place) place.state = 'booked';
-    Object.assign(this, { phase: 'over', picture: false, until: null });
+    this.picture = false;
+    Object.assign(this, { phase: 'over', until: null });
   }
 
   private callNext(): void {
@@ -179,7 +190,11 @@ export class Show {
     const now = this.now();
     const passed = now - this.lastTick;
     this.lastTick = now;
-    if (this.phase !== 'live' || this.until === null) return false;
+    if (this.phase !== 'live') return false;
+    // The creator closed the page without ending it, or everything is played and nobody is left.
+    const lost = !this.picture && this.lostAt !== null && now >= this.lostAt + LOST_MS;
+    if (lost || (this.current < 0 && now >= this.endsAt + LOST_MS)) { this.stop(); return true; }
+    if (this.until === null) return false;
     if (!this.picture) { this.until += passed; if (this.away !== null) this.away += passed; return false; } // no picture, so the clock stands still
     if (this.away !== null && now >= this.away) {
       this.end(this.places[this.current]!, 'left');

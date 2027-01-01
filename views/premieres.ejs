@@ -7,13 +7,13 @@
   <article>
     <a class="cover" href="/premieres/<%= p.id %>" tabindex="-1" aria-hidden="true"><% if (p.picture) { %><img src="/pictures/<%= p.picture %>-small.webp" alt=""><% } else { %><span class="no-picture">No picture yet</span><% } %></a>
     <div>
-      <p class="at"><% if (p.phase === 'live') { %><b class="on-air">&#9679; Live now</b><% } else { %><time datetime="<%= p.starts_at %>" data-at><%= niceDate(p.starts_at) %>, <%= p.starts_at.slice(11, 16) %> UTC</time><% } %></p>
+      <p class="at"><% if (p.phase === 'live' && p.picture_on) { %><b class="on-air">&#9679; Live now</b><% } else if (p.phase === 'live') { %>Paused. Its creator is away for a moment<% } else { %><time datetime="<%= p.starts_at %>" data-at><%= niceDate(p.starts_at) %>, <%= p.starts_at.slice(11, 16) %> UTC</time><% } %></p>
       <h2><a href="/premieres/<%= p.id %>"><%= p.title %></a></h2>
       <p class="by">by <a class="by" href="/games?creator=<%= encodeURIComponent(p.creator_slug) %>"><%= p.creator %></a></p>
       <p><%= p.summary %></p>
       <p class="free"><%= p.minutes %> minutes for each player. <%= p.free === 1 ? '1 time is still free' : p.free ? `${p.free} of ${p.times} times are still free` : 'All times are booked, but you can watch' %>.</p>
     </div>
-    <a class="button<%= p.phase === 'live' ? ' go' : '' %>" href="/premieres/<%= p.id %>"><%- icon('play') %><%= p.phase === 'live' ? 'Watch and play' : p.free ? 'Book a time' : 'See the page' %></a>
+    <a class="button<%= p.phase === 'live' && p.picture_on ? ' go' : '' %>" href="/premieres/<%= p.id %>"><%- icon('play') %><%= p.phase === 'live' ? 'Watch and play' : p.free ? 'Book a time' : 'See the page' %></a>
   </article><% }) %></div><% } %>
   <div class="facts">
     <div><h2>To play</h2><p>Open a premiere, write a nickname and book a time. Be there when your time comes. No account, no download, no strong graphics card.</p></div>

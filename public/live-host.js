@@ -122,7 +122,7 @@
     const [now, next] = !show ? ['', '']
       : show.phase === 'over' ? ['', '']
         : show.phase === 'before' ? [`Announced for ${hour(show.startsAt)}. ${booked === 1 ? '1 person has' : `${booked} people have`} booked.`, 'Press Go live when it is time. Up to an hour early is fine, the times move along.']
-          : !show.picture ? ['Nobody sees the game right now.', 'Press Share the picture again. The clock stands still until then.']
+          : !show.picture ? ['Nobody sees the game right now.', 'Press Share the picture again. The clock stands still, and after 10 minutes the premiere ends by itself.']
             : !current ? ['You are live. Nobody is waiting.', 'As soon as somebody books a free time, it is their turn.']
               : show.away ? [`${current.name} is gone.`, `If they are not back in ${seconds(show.away)} seconds, the next player gets the turn.`]
                 : current.state === 'playing' ? [`${current.name} is playing, ${left(show.until)} left.`, 'Nothing to do. Watch where they stop and what they miss.']
