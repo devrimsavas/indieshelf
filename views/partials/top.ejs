@@ -30,7 +30,7 @@
       <a class="nav" href="/in-development">In development</a>
       <a class="nav" href="/testers">Testers wanted</a>
       <a class="nav" href="/groups">Groups</a>
-      <% if (!newAnswers) { %><a class="nav" href="/protect-your-game">Your rights</a><% } /* makes room for the answers; the front page and the footer link to it too */ %>
+      <% if (!newAnswers && user?.role !== 'admin') { %><a class="nav" href="/protect-your-game">Your rights</a><% } /* makes room for the answers; the front page and the footer link to it too */ %>
       <a class="nav" href="/shelf">My shelf<%= user && savedCount ? ` (${savedCount})` : '' %></a>
       <% if (user) { %>
         <% if (newAnswers) { %><a class="nav" href="/tested"><%= newAnswers === 1 ? '1 new answer' : `${newAnswers} new answers` %></a><% } %>
