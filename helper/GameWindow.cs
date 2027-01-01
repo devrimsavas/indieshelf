@@ -26,6 +26,7 @@ internal sealed class GameWindow
 
     /// <summary>Unity and Unreal mostly read the mouse and the keys from Windows itself, and get them only while they are in front.</summary>
     public bool WorksBehind => kind is "Engine"; // the window of a Godot game
+    public string Program { get { try { using var process = Process.GetProcessById(ProcessId); return process.ProcessName; } catch { return ""; } } }
     public int ProcessId { get { Native.GetWindowThreadProcessId(Handle, out int id); return id; } }
     public bool Exists => Native.IsWindow(Handle);
     public bool Minimized => Native.IsIconic(Handle);

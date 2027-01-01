@@ -41,6 +41,8 @@ dotnet build helper -c Release
 cp helper/bin/Release/net48/PremiereHelper.exe public/
 ```
 
+For the Microsoft Store, `helper/store/pack.py` makes the package. Raise `Version` in `helper/store/AppxManifest.xml` first.
+
 To try it with a site on your own computer: `PremiereHelper.exe --site http://localhost:3100`
 
 ## Put it online

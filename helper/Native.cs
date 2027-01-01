@@ -22,6 +22,10 @@ internal static class Native
     [StructLayout(LayoutKind.Explicit)] public struct Either { [FieldOffset(0)] public MouseInput Mouse; [FieldOffset(0)] public KeyInput Key; }
     [StructLayout(LayoutKind.Sequential)] public struct Input { public uint Type; public Either Of; }
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetCurrentPackageFullName(ref int size, StringBuilder? name);
+    /// <summary>It was installed from the Microsoft Store.</summary>
+    public static bool IsPackaged { get { int size = 0; return GetCurrentPackageFullName(ref size, null) != 15700; } }
+
     public delegate bool EachWindow(IntPtr window, IntPtr extra);
 
     [DllImport("user32.dll")] public static extern bool EnumWindows(EachWindow each, IntPtr extra);

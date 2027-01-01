@@ -25,7 +25,7 @@ internal sealed class MainForm : Form
     private readonly Button open = new() { AutoSize = true, Text = "Open my game\u2026", FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 3, 8, 3), Margin = new Padding(3, 3, 3, 8) };
     private readonly RadioButton front = new() { AutoSize = true };
     private readonly RadioButton behind = new() { AutoSize = true };
-    private Process? opened; // started with the button, its window is not there yet
+    private string? opened; // the name of a game started with the button, its window is not there yet
     private DateTime openedAt;
     private readonly Button go = new() { AutoSize = true, Padding = new Padding(14, 6, 14, 6), FlatStyle = FlatStyle.Flat, Margin = new Padding(3, 12, 3, 6) };
     private readonly Label state = new() { AutoSize = true };
@@ -111,7 +111,10 @@ internal sealed class MainForm : Form
     {
         using var ask = new OpenFileDialog { Title = "Choose your game", Filter = "Games (*.exe)|*.exe" };
         if (ask.ShowDialog(this) != DialogResult.OK) return;
-        try { opened = Process.Start(new ProcessStartInfo(ask.FileName) { WorkingDirectory = Path.GetDirectoryName(ask.FileName)!, UseShellExecute = true }); }
+        // From the Store this program runs in a package, and a game it starts itself would be put in there too, away from its
+        // saved games. Explorer starts it outside, as a double click does.
+        var start = Native.IsPackaged ? new ProcessStartInfo("explorer.exe", $"\"{ask.FileName}\"") : new ProcessStartInfo(ask.FileName) { WorkingDirectory = Path.GetDirectoryName(ask.FileName)!, UseShellExecute = true };
+        try { using var started = Process.Start(start); opened = Path.GetFileNameWithoutExtension(ask.FileName); }
         catch (Win32Exception) { state.Text = "Windows could not open this game."; return; }
         openedAt = DateTime.Now;
         state.Text = "Opening your game\u2026";
@@ -121,7 +124,7 @@ internal sealed class MainForm : Form
         if (opened is null || player.Game is not null) return;
         // Some games are started by a small program that leaves at once, so another window that came since then counts too.
         var all = GameWindow.All();
-        var found = all.FirstOrDefault(g => g.ProcessId == opened.Id) ?? all.FirstOrDefault(IsNew);
+        var found = all.FirstOrDefault(g => g.Program == opened) ?? all.FirstOrDefault(IsNew);
         if (found is null && (DateTime.Now - openedAt).TotalSeconds < 90) return;
         opened = null;
         if (found is null) { state.Text = "No window of this game was found. Open it yourself and choose it in the list."; return; }
