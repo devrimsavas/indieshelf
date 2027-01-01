@@ -1,8 +1,8 @@
 <%- include('partials/top') %>
 <div class="wrap live">
   <%- include('partials/live-bar', { here: 'show' }) %>
-  <header class="split"><div><h1>Premieres</h1><p>A creator shows a game live, and you play it from your browser while it runs on their computer.</p></div><a class="button go" href="/premieres/host"><%- icon('plus') %>Show your game</a></header>
-  <% if (!list.length) { %><p class="empty">No premiere is announced right now. If you make games, yours can be the first.</p>
+  <header><h1>Premieres</h1><p>A creator shows a game live, and you play it from your browser while it runs on their computer.</p></header>
+  <% if (!list.length) { %><p class="empty">No premiere is announced right now.</p>
   <% } else { %><div class="shows"><% list.forEach((p) => { %>
   <article>
     <a class="cover" href="/premieres/<%= p.id %>" tabindex="-1" aria-hidden="true"><% if (p.picture) { %><img src="/pictures/<%= p.picture %>-small.webp" alt=""><% } else { %><span class="no-picture">No picture yet</span><% } %></a>
@@ -15,10 +15,18 @@
     </div>
     <a class="button<%= p.phase === 'live' && p.picture_on ? ' go' : '' %>" href="/premieres/<%= p.id %>"><%- icon('play') %><%= p.phase === 'live' ? 'Watch and play' : p.free ? 'Book a time' : 'See the page' %></a>
   </article><% }) %></div><% } %>
-  <div class="facts">
-    <div><h2>To play</h2><p>Open a premiere, write a nickname and book a time. Be there when your time comes. No account, no download, no strong graphics card.</p></div>
-    <div><h2>To show your game</h2><p>It has to be on Indie Shelf and have a web version.<% if (store) { %> A Windows game (.exe) works too.<% } else { %> Windows games (.exe) follow as soon as our small helper program is approved in the Microsoft Store.<% } %> Choose a day and hours, and share the address with your people. It costs nothing.</p></div>
-    <div><h2>What to expect</h2><p>There is a small delay, and it grows with the distance. Calm games feel it least. We are trying this out, so please tell us how it went.</p></div>
+  <div class="ways">
+    <section>
+      <h2><%- icon('play') %>I want to play</h2>
+      <ol><li>Open a premiere and write a nickname.</li><li>Book a time, and be there when it comes.</li><li>Play from your browser, on a phone too.</li></ol>
+      <p>No account, no download, no strong graphics card. There is a small delay, and it grows with the distance.</p>
+    </section>
+    <section>
+      <h2><%- icon('calendar') %>I want to show my game</h2>
+      <ol><li>Put your game on Indie Shelf. It needs a web version.</li><li>Choose a day and hours, and share the address.</li><li>Go live. It runs on your computer and costs nothing.</li></ol>
+      <p><% if (store) { %>A Windows game (.exe) works too.<% } else { %>Windows games (.exe) follow as soon as our small helper program is approved in the Microsoft Store.<% } %></p>
+      <div class="row"><a class="button go" href="/premieres/host"><%- icon('plus') %>Show your game</a><a class="button" href="/premieres/guide"><%- icon('educational') %>Game upload guide</a></div>
+    </section>
   </div>
 </div>
 <script src="/assets/premieres.js" defer></script>

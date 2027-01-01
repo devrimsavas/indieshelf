@@ -1,2 +1,4 @@
-<div class="beta"><b>Experimental</b><span>We are still building this, so things can go wrong. <a href="/feedback">Tell us when they do.</a></span></div>
-<nav class="live-nav" aria-label="Premieres"><a href="/premieres"<% if (here === 'show') { %> aria-current="page"<% } %>>All premieres</a><a href="/premieres/host"<% if (here === 'host') { %> aria-current="page"<% } %>>Show your game</a><a href="/premieres/guide"<% if (here === 'guide') { %> aria-current="page"<% } %>>Game upload guide</a></nav>
+<nav class="live-nav" aria-label="Premieres">
+  <% [['show', '/premieres', 'play', 'All premieres'], ['host', '/premieres/host', 'plus', 'Show your game'], ['guide', '/premieres/guide', 'educational', 'Game upload guide']].forEach(([name, href, sign, text]) => { %><a class="button" href="<%= href %>"<% if (here === name) { %> aria-current="page"<% } %>><%- icon(sign) %><%= text %></a>
+  <% }) %><p class="beta"><b>Experimental.</b> Something broken? <a href="/feedback">Tell us</a></p>
+</nav>
