@@ -57,6 +57,12 @@ it('lets only the creator page run the premiere', async (t) => {
   while (!seen.includes('Mia')) seen += new TextDecoder().decode((await reader.read()).value);
   assert.ok(!seen.includes(KEY(2)), 'nobody learns the key of somebody else');
   assert.equal(seen.slice(seen.lastIndexOf('event: show')).match(/"state"/g)!.length, 6); // half an hour of 5 minutes
+  assert.equal((await post('clear', { key: KEY(2) })).status, 404); // a visitor cannot take it away
+  await post('live', { key: KEY(1) });
+  assert.equal((await post('clear', { key: KEY(1) })).status, 409);
+  await post('stop', { key: KEY(1) });
+  assert.equal((await post('clear', { key: KEY(1) })).status, 204);
+  assert.match(await (await post('take', { place: 0, name: 'Mia', key: KEY(2) })).text(), /no premiere/);
   stop.abort();
 });
 

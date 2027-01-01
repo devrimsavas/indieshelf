@@ -123,6 +123,8 @@ export function liveRoutes(config: Config): Router {
       paused: () => { if (show) show.picture = false; },
       next: () => show?.next(),
       stop: () => show?.stop(),
+      // Takes an announced premiere back, or clears away one that is over. The notes go with it.
+      clear: () => { if (show?.phase === 'live') error = 'End the premiere first.'; else show = null; },
     };
     const forAll: Record<string, () => void> = {
       take: () => { error = show ? show.take(Number(req.body.place), clean(req.body.name, 24), key) : 'There is no premiere.'; },

@@ -81,11 +81,13 @@ window.liveGame = (() => {
     const page = await (await caches.open(STORE)).match(address('index.html'));
     return page ? decodeURIComponent(page.headers.get('X-Game-Title') ?? '') || 'Your game' : null;
   }
+  /** Takes the game out of this browser. The zip itself stays where it is. */
+  const remove = () => caches.delete(STORE);
   async function open(frame) {
     const helper = await navigator.serviceWorker.register(`${PLACE}worker.js`);
     const worker = helper.installing ?? helper.waiting ?? helper.active;
     if (worker.state !== 'activated') await new Promise((ok) => worker.addEventListener('statechange', () => { if (worker.state === 'activated') ok(); }));
     frame.src = `${PLACE}index.html`;
   }
-  return { choose, last, open, Problem };
+  return { choose, last, remove, open, Problem };
 })();

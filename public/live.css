@@ -50,6 +50,7 @@ div.screen { box-shadow: 0 0 0 1px var(--line-soft); }
 .tell textarea { font-size: 15px; }
 .tell .row { align-items: center; margin-top: 10px; }
 .now { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; background: var(--call); }
+.now:has(#who:empty) { display: none; }
 .now b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .plan.sheet { display: grid; gap: 24px; max-width: 860px; padding: 24px; margin-bottom: 28px; }
 .plan section { display: grid; gap: 12px; }

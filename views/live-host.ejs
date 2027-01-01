@@ -6,7 +6,7 @@
   <form class="sheet plan" id="plan" data-most="<%= most %>">
     <section>
       <h2>1. Your game</h2>
-      <div class="pick"><button class="button" id="pick" type="button"><%- icon('plus') %>Choose your game</button><input id="zip" type="file" accept=".zip,application/zip" hidden><p id="picked" role="status"></p></div>
+      <div class="pick"><button class="button" id="pick" type="button"><%- icon('plus') %>Choose your game</button><input id="zip" type="file" accept=".zip,application/zip" hidden><p id="picked" role="status"></p><button class="button" id="drop" type="button" hidden><%- icon('trash') %>Remove it</button></div>
       <p class="help">A zip with the <b>web version</b> of your game, not the project itself. Unity, Godot, GameMaker and others can make one: <a href="/xxdd/guide" target="_blank" rel="noopener">see the game upload guide</a>. The zip stays on your computer. Nothing is uploaded.</p>
       <label>Name of the game<input name="title" maxlength="80" required></label>
     </section>
@@ -27,15 +27,22 @@
     </section>
     <div><button class="button go"><%- icon('calendar') %>Announce the premiere</button><p class="help">People can then see it and book a time. You go live later, with another button.</p></div>
   </form>
+  <div class="end" id="end" hidden>
+    <h2>Your premiere is over</h2>
+    <p id="result"></p>
+    <div class="row"><button class="button go" id="again" type="button"><%- icon('calendar') %>Plan another one</button><button class="button" id="finish" type="button"><%- icon('trash') %>I am done, remove my game</button><a class="button" href="/"><%- icon('back') %>Back to Indie Shelf</a></div>
+    <p class="help">Both take the premiere off the site, and the notes of your players with it. Save them first if you want to keep them.</p>
+  </div>
   <div id="desk" hidden>
     <div class="now"><b id="who"></b><span id="todo"></span></div>
-    <div class="cols">
+    <div class="cols" id="stage">
       <section aria-label="The game">
         <iframe class="screen" id="game" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>
         <div class="row tools">
           <button class="button go" id="go" type="button"><%- icon('play') %>Go live</button>
           <button class="button" id="next" type="button"><%- icon('arrow') %>Next player</button>
           <button class="button" id="restart" type="button"><%- icon('shuffle') %>Restart the game</button>
+          <button class="button" id="cancel" type="button"><%- icon('cross') %>Cancel the premiere</button>
           <button class="button" id="stop" type="button"><%- icon('cross') %>End the premiere</button>
         </div>
         <p class="help">When you go live, the browser asks what to share. Choose <b>this tab</b>. Only the game is sent, not the rest of the page. A player can only reach the game, never your computer. For every new player the game starts from the beginning.</p>

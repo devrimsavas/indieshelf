@@ -3,7 +3,7 @@
   const { on, act, say, hour, left, seconds, node, drawPlaces } = window.liveLink;
   const el = (id) => document.getElementById(id);
   const game = el('game');
-  let show = null, stream = null, player = null, turn = null;
+  let show = null, stream = null, player = null, turn = null, ended = false;
 
   // ---- the plan
   const plan = el('plan');
@@ -34,11 +34,23 @@
   const picked = (title, text) => {
     ready = true;
     el('picked').textContent = `\u2713 ${text}`;
+    el('drop').hidden = false;
     el('pick').lastChild.textContent = 'Choose another game';
     field.title.value = title;
     return window.liveGame.open(game);
   };
   el('pick').addEventListener('click', () => el('zip').click());
+  async function dropGame() {
+    ready = false;
+    await window.liveGame.remove();
+    await forget();
+    game.removeAttribute('src');
+    el('picked').textContent = '';
+    el('drop').hidden = true;
+    el('pick').lastChild.textContent = 'Choose your game';
+    field.title.value = '';
+  }
+  el('drop').addEventListener('click', () => void dropGame());
   el('zip').addEventListener('change', async () => {
     const [zip] = el('zip').files;
     if (!zip) return;
@@ -66,7 +78,10 @@
 
   on('show', (next) => {
     show = next;
-    plan.hidden = Boolean(show) && show.phase !== 'over';
+    const over = show?.phase === 'over';
+    plan.hidden = Boolean(show);
+    el('end').hidden = !over;
+    el('stage').hidden = over;
     el('desk').hidden = !show;
     if (!show) return;
     if (show.player !== player) {
@@ -81,6 +96,11 @@
     el('go').lastChild.textContent = show.phase === 'live' ? 'Share the picture again' : 'Go live';
     el('next').hidden = show.phase !== 'live' || !current;
     el('stop').hidden = show.phase !== 'live';
+    el('cancel').hidden = show.phase !== 'before';
+    const played = show.places.filter((p) => p.state === 'played' || p.state === 'left').length;
+    el('result').textContent = `${played === 1 ? '1 person' : `${played || 'Nobody'}${played ? ' people' : ''}`} played ${show.title}${show.notes.length ? `, and you got ${show.notes.length === 1 ? '1 note' : `${show.notes.length} notes`}, ${show.notes.length === 1 ? 'it is' : 'they are'} below.` : '.'}`;
+    if (over && !ended) scrollTo({ top: 0 });
+    ended = over;
     el('watching').textContent = `${show.watching} ${show.watching === 1 ? 'person has' : 'people have'} the page open.`;
     drawPlaces(show);
     drawNotes();
@@ -91,7 +111,7 @@
     const current = show?.places.find((p) => p.state === 'playing' || p.state === 'called');
     const booked = show?.places.filter((p) => p.state === 'booked').length;
     const [now, next] = !show ? ['', '']
-      : show.phase === 'over' ? ['The premiere is over.', show.notes.length ? 'Save the notes of your players before you announce another one.' : 'You can announce another one above.']
+      : show.phase === 'over' ? ['', '']
         : show.phase === 'before' ? [`Announced for ${hour(show.startsAt)}. ${booked === 1 ? '1 person has' : `${booked} people have`} booked.`, 'Press Go live when it is time. Earlier or later is fine too, the times move along.']
           : !show.picture ? ['Nobody sees the game right now.', 'Press Share the picture again. The clock stands still until then.']
             : !current ? ['You are live. Nobody is waiting.', 'As soon as somebody books a free time, it is their turn.']
@@ -106,10 +126,16 @@
   el('restart').addEventListener('click', () => fresh());
   /** Starts the game again without anything the last player left behind. The site's own settings stay. */
   async function fresh() {
-    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name'].includes(name)) localStorage.removeItem(name);
-    for (const base of await indexedDB.databases?.() ?? []) indexedDB.deleteDatabase(base.name);
+    await forget();
     game.contentWindow.location.reload();
   }
+  async function forget() {
+    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name'].includes(name)) localStorage.removeItem(name);
+    for (const base of await indexedDB.databases?.() ?? []) indexedDB.deleteDatabase(base.name);
+  }
+  el('cancel').addEventListener('click', () => act('clear'));
+  el('again').addEventListener('click', () => act('clear'));
+  el('finish').addEventListener('click', async () => { if (await act('clear')) await dropGame(); });
   el('stop').addEventListener('click', () => { stopPicture(); void act('stop'); });
   addEventListener('beforeunload', (e) => { if (show?.phase === 'live') e.preventDefault(); });
 
