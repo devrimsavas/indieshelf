@@ -26,15 +26,25 @@
     el('note').lastElementChild.textContent = show.note;
     el('watching').textContent = `${show.watching} here`;
     el('sign').textContent = show.phase === 'live' && show.picture ? '\u25CF Live' : show.phase === 'over' ? 'Over' : 'Not live yet';
-    el('tell').hidden = !show.places.some((p) => p.yours && ['playing', 'played', 'left'].includes(p.state));
+    const played = show.places.some((p) => p.yours && ['playing', 'played', 'left'].includes(p.state));
+    el('tell').hidden = !played;
     el('name-field').hidden = Boolean(me) || show.phase === 'over';
     el('begin').hidden = me?.state !== 'called' || !show.picture;
     el('who').textContent = !current ? (show.phase === 'live' ? 'Nobody is playing. Book a free time and it is your turn.' : '')
       : current.yours ? (current.state === 'playing' ? 'You are playing' : 'It is your turn')
         : show.away ? `${current.name} is gone. Waiting a moment` : current.state === 'playing' ? `${current.name} is playing` : `Waiting for ${current.name}`;
 
-    if (playing !== (me?.state === 'playing')) link.play(!playing);
+    const wasPlaying = playing;
     playing = me?.state === 'playing';
+    if (playing !== wasPlaying) link.play(playing);
+    // Never leave anybody in a full screen with nothing to press.
+    const over = show.phase === 'over', done = over || (played && !me);
+    el('end').hidden = !done;
+    el('to-note').hidden = !played;
+    el('end').querySelector('h2').textContent = over ? 'This premiere is over' : 'Your turn is over';
+    el('end').querySelector('p').textContent = over ? (played ? 'Thank you for playing.' : 'Thank you for watching.') : 'Thank you for playing. You can stay and watch the others.';
+    if (done && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (done && wasPlaying) setTimeout(() => el('end').scrollIntoView({ block: 'center' }), 300);
     screen.toggleAttribute('data-playing', playing);
     el('premiere').toggleAttribute('data-playing', playing);
     el('quality').hidden = !playing;
@@ -50,7 +60,7 @@
   }
   function cover() {
     const seen = show?.picture && video.srcObject && video.videoWidth > 0;
-    el('cover').textContent = seen ? '' : !show ? '' : show.phase === 'over' ? 'This premiere is over. Thank you for coming.'
+    el('cover').textContent = seen ? '' : !show ? '' : show.phase === 'over' ? 'This premiere is over'
       : show.phase === 'before' ? `The picture starts at ${hour(show.startsAt)}` : show.picture ? 'Connecting...' : 'The picture stopped. Waiting for the creator, the clock stands still.';
     el('full').hidden = !seen;
     el('sound').hidden = !seen || !video.srcObject.getAudioTracks().length || !video.muted;
@@ -63,9 +73,12 @@
     if (!name.value.trim()) name.focus();
     await act('take', { place, name: name.value });
   }
-  el('begin').addEventListener('click', () => { if (video.srcObject?.getAudioTracks().length) video.muted = false; void act('begin'); });
+  el('begin').addEventListener('click', () => { if (video.srcObject?.getAudioTracks().length) video.muted = false; if (matchMedia('(pointer: coarse)').matches) void wide(); void act('begin'); });
+  /** On a phone the game needs the whole screen, lying down. Where the browser does not allow it, the page asks to turn the phone. */
+  async function wide() { try { await screen.requestFullscreen(); await window.screen.orientation.lock('landscape'); } catch { /* an iPhone, for example */ } }
   el('sound').addEventListener('click', () => { video.muted = false; cover(); });
   el('full').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : screen.requestFullscreen()).catch(() => {}); screen.focus(); });
+  el('to-note').addEventListener('click', () => { el('words').focus(); el('tell').scrollIntoView({ block: 'center' }); });
   el('tell').addEventListener('submit', async (e) => {
     e.preventDefault();
     el('told').textContent = '';
@@ -107,7 +120,7 @@
     const box = video.getBoundingClientRect();
     const scale = Math.min(box.width / video.videoWidth, box.height / video.videoHeight);
     const [w, h] = [video.videoWidth * scale, video.videoHeight * scale];
-    return { x: (e.clientX - box.left - (box.width - w) / 2) / w, y: (e.clientY - box.top - (box.height - h) / 2) / h };
+    return { near: e.pointerType === 'touch' ? 24 / w : 0, x: (e.clientX - box.left - (box.width - w) / 2) / w, y: (e.clientY - box.top - (box.height - h) / 2) / h };
   };
   const inside = ({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1;
   let last = null, sent = 0;

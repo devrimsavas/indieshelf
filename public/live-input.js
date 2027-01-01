@@ -32,8 +32,24 @@
     }
     both(target, 'move', { touch: m.touch });
   }
+  // A finger is wider than a small button far away. If it lands just beside one, the button is meant.
+  let shift = { x: 0, y: 0 };
+  const pressable = (node) => node?.closest('button, a[href], input, select, textarea, label, summary, [role=button], [onclick]') ?? (node && getComputedStyle(node).cursor === 'pointer' ? node : null);
+  function aim(p) {
+    shift = { x: 0, y: 0 };
+    place(p);
+    const reach = Math.min(0.12, Number(p.near) || 0) * innerWidth;
+    if (!reach || pressable(under())) return;
+    for (const part of [0.35, 0.7, 1]) for (let i = 0; i < 12; i++) {
+      const [x, y] = [Math.cos(i * Math.PI / 6) * reach * part, Math.sin(i * Math.PI / 6) * reach * part];
+      if (pressable(document.elementFromPoint(at.x + x, at.y + y))) { shift = { x: x / innerWidth, y: y / innerHeight }; return; }
+    }
+  }
+  const moved = (p) => ({ ...p, x: Number(p.x) + shift.x, y: Number(p.y) + shift.y });
+
   function down(m) {
-    move({ move: m.down, touch: m.touch });
+    aim(m.down);
+    move({ move: moved(m.down), touch: m.touch });
     const button = [0, 1, 2].includes(m.button) ? m.button : 0;
     buttons |= [1, 4, 2][button];
     pressed = under();
@@ -44,7 +60,8 @@
   }
   function up(m) {
     if (!buttons) return;
-    place(m.up);
+    place(moved(m.up));
+    shift = { x: 0, y: 0 };
     const button = [0, 1, 2].includes(m.button) ? m.button : 0;
     const target = under();
     buttons &= ~[1, 4, 2][button];
@@ -86,7 +103,7 @@
   addEventListener('message', (e) => {
     const m = e.source === window.parent && e.origin === location.origin ? e.data?.indieShelf : null;
     if (!m) return;
-    if (m.move) move(m);
+    if (m.move) move({ ...m, move: moved(m.move) });
     else if (m.down) down(m);
     else if (m.up) up(m);
     else if (m.wheel) wheel(m);

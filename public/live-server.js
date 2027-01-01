@@ -20,9 +20,10 @@ window.liveVideo = (() => {
   function sender(heard) {
     const room = new Room({ dynacast: true });
     let stream = null;
-    room.on(RoomEvent.DataReceived, (data, who) => {
-      if (!who) return;
-      heard(who.identity, JSON.parse(read.decode(data)), (answer) => room.localParticipant.publishData(text.encode(JSON.stringify(answer)), { reliable: false, destinationIdentities: [who.identity] }));
+    room.on(RoomEvent.DataReceived, (data, who, _kind, _topic, _encryption, name) => {
+      const id = who?.identity ?? name; // the list of people can be a moment behind the first message
+      if (!id) return;
+      heard(id, JSON.parse(read.decode(data)), (answer) => room.localParticipant.publishData(text.encode(JSON.stringify(answer)), { reliable: false, destinationIdentities: [id] }));
     });
     const publish = async () => {
       for (const track of stream?.getTracks() ?? []) {
@@ -54,7 +55,7 @@ window.liveVideo = (() => {
       if (track.kind === Track.Kind.Video) { picture = track; publication = published; published.setVideoQuality(wanted); }
       seen(stream);
     });
-    room.on(RoomEvent.DataReceived, (data, who) => { if (who?.identity === 'host') heard(JSON.parse(read.decode(data))); });
+    room.on(RoomEvent.DataReceived, (data, who, _kind, _topic, _encryption, name) => { if ((who?.identity ?? name) === 'host') heard(JSON.parse(read.decode(data))); });
     join(room);
     const send = (m, reliable) => { if (room.state === 'connected') void room.localParticipant.publishData(text.encode(JSON.stringify(m)), { reliable, destinationIdentities: ['host'] }).catch(() => {}); };
     const quality = (name) => { wanted = name === 'sharp' ? VideoQuality.HIGH : VideoQuality.LOW; publication?.setVideoQuality(wanted); };

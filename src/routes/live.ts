@@ -16,7 +16,7 @@ export function videoPass(video: NonNullable<Config['video']>, identity: string,
   const part = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
   const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({
     iss: video.key, sub: identity, nbf: Math.floor(now / 1000) - 10, exp: Math.floor(now / 1000) + 6 * 3600,
-    video: { room: 'premiere', roomJoin: true, canPublish: isHost, canPublishData: true, canSubscribe: !isHost },
+    video: { room: 'premiere', roomJoin: true, canPublish: isHost, canPublishData: true, canSubscribe: true },
   })}`;
   return `${body}.${createHmac('sha256', video.secret).update(body).digest('base64url')}`;
 }

@@ -78,3 +78,14 @@ div.screen { box-shadow: 0 0 0 1px var(--line-soft); }
 .desk-page .cols { grid-template-columns: minmax(0, 1fr) 300px; }
 @media (max-width: 1000px) { .desk-page .cols { grid-template-columns: minmax(0, 1fr); } }
 .live .help b { display: inline; font-size: inherit; color: var(--ink); }
+.turn { display: none; align-items: center; gap: 10px; margin: 10px 0 0; padding: 10px 14px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 15px; }
+.turn b { font-weight: 600; }
+@media (pointer: coarse) and (orientation: portrait) { .turn { display: flex; } }
+/* A phone on its side: the game takes the whole screen while you play. Turn it back to see the page. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .screen[data-playing] { position: fixed; inset: 0; z-index: 50; width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; outline: 0; background: #000; }
+}
+.end { margin-top: 12px; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--call); }
+.end h2 { font-size: 19px; }
+.end p { margin: 4px 0 14px; }
+@media (pointer: coarse) and (orientation: portrait) { .end:not([hidden]) + .turn { display: none; } }
