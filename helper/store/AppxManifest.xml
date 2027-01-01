@@ -4,7 +4,7 @@
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="{IDENTITY}" Publisher="CN=457C5215-E4C8-42ED-9AF6-797C26497A73" Version="1.0.0.0" ProcessorArchitecture="neutral"/>
+  <Identity Name="{IDENTITY}" Publisher="CN=457C5215-E4C8-42ED-9AF6-797C26497A73" Version="1.0.1.0" ProcessorArchitecture="neutral"/>
   <Properties>
     <DisplayName>Indie Shelf Premiere Helper</DisplayName>
     <PublisherDisplayName>Devrim Savas Yilmaz</PublisherDisplayName>

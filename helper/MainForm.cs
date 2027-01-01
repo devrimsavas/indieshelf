@@ -22,20 +22,19 @@ internal sealed class MainForm : Form
 
     private readonly Label site = new() { AutoSize = true };
     private readonly ComboBox games = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-    private readonly Button open = new() { AutoSize = true, Text = "Open my game\u2026", FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 3, 8, 3), Margin = new Padding(3, 3, 3, 8) };
+    private readonly Button open = new() { AutoSize = true, Text = "Open my game\u2026", FlatStyle = FlatStyle.Flat, Padding = P(8, 3, 8, 3), Margin = P(3, 3, 3, 8) };
     private readonly RadioButton front = new() { AutoSize = true };
     private readonly RadioButton behind = new() { AutoSize = true };
     private string? opened; // the name of a game started with the button, its window is not there yet
     private DateTime openedAt;
-    private readonly Button go = new() { AutoSize = true, Padding = new Padding(14, 6, 14, 6), FlatStyle = FlatStyle.Flat, Margin = new Padding(3, 12, 3, 6) };
+    private readonly Button go = new() { AutoSize = true, Padding = P(14, 6, 14, 6), FlatStyle = FlatStyle.Flat, Margin = P(3, 12, 3, 6) };
     private readonly Label state = new() { AutoSize = true };
     private readonly TableLayoutPanel choices;
 
     public MainForm(Line line)
     {
         this.line = line;
-        AutoScaleMode = AutoScaleMode.Dpi;
-        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.None; // the sizes below are made for the screen by hand
         Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(0xEF, 0xEA, 0xDF);
         ForeColor = Color.FromArgb(0x1B, 0x1D, 0x3A);
@@ -44,7 +43,6 @@ internal sealed class MainForm : Form
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(470, 520);
         go.BackColor = Color.FromArgb(0xEA, 0xB3, 0x08);
 
         choices = Column();
@@ -59,10 +57,12 @@ internal sealed class MainForm : Form
         choices.Controls.Add(Note("You can go on using your computer. If the game does not react to the player, take the first one."));
         var all = Column();
         all.Dock = DockStyle.Fill;
-        all.Padding = new Padding(16, 12, 16, 12);
+        all.Padding = P(16, 12, 16, 12);
         foreach (Control part in new Control[] { site, choices, go, state, Note("Players reach this game and nothing else on your computer.\nCtrl + Alt + S stops them at once, from anywhere.") }) all.Controls.Add(part);
-        foreach (Control wide in new Control[] { site, state }) { wide.MinimumSize = new Size(430, 40); wide.MaximumSize = new Size(430, 0); } // two lines, so nothing jumps
+        foreach (Control wide in new Control[] { site, state }) { wide.MinimumSize = new Size(S(430), S(40)); wide.MaximumSize = new Size(S(430), 0); } // two lines, so nothing jumps
         Controls.Add(all);
+        ClientSize = new Size(S(470), S(520));
+        ClientSize = new Size(S(470), all.GetPreferredSize(new Size(S(470), 0)).Height + S(22)); // one more line of text fits
 
         open.Click += (_, _) => OpenGame();
         games.DropDown += (_, _) => Fill();
@@ -75,9 +75,15 @@ internal sealed class MainForm : Form
         Draw();
     }
 
+    private static readonly float Zoom = ScreenZoom();
+    private static float ScreenZoom() { using var screen = Graphics.FromHwnd(IntPtr.Zero); return screen.DpiX / 96; }
+    /// <summary>The size on a screen where Windows shows everything larger.</summary>
+    private static int S(int size) => (int)Math.Round(size * Zoom);
+    private static Padding P(int left, int top, int right, int bottom) => new(S(left), S(top), S(right), S(bottom));
+
     private static TableLayoutPanel Column() { var column = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Top, Margin = Padding.Empty }; column.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); return column; }
-    private static Label Heading(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI Semibold", 10), Margin = new Padding(3, 12, 3, 4) };
-    private static Label Note(string text) => new() { Text = text, AutoSize = true, MaximumSize = new Size(430, 0), Font = new Font("Segoe UI", 9), Margin = new Padding(3, 0, 3, 6) };
+    private static Label Heading(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI Semibold", 10), Margin = P(3, 12, 3, 4) };
+    private static Label Note(string text) => new() { Text = text, AutoSize = true, MaximumSize = new Size(S(430), 0), Font = new Font("Segoe UI", 9), Margin = P(3, 0, 3, 6) };
 
     protected override void OnHandleCreated(EventArgs e)
     {
