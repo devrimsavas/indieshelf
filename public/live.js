@@ -19,7 +19,6 @@
     const current = show.places.find((p) => p.state === 'playing' || p.state === 'called');
     const me = mine();
     el('news').replaceChildren(node('b', show.phase === 'live' ? 'Live now' : `Starts at ${hour(show.startsAt)}`), ` ${show.title}. ${free === 1 ? '1 time is still free' : free ? `${free} times are still free` : 'All times are booked, but everybody can watch'}`);
-    el('title').textContent = show.title;
     el('when').textContent = `${new Date(show.startsAt).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}, ${hour(show.startsAt)} to ${end}, your time. Played live from its creator's own computer.`;
     el('minutes').textContent = show.minutes;
     el('note').hidden = !show.note;

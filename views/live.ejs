@@ -1,13 +1,12 @@
 <%- include('partials/top') %>
-<div class="wrap live" id="live" data-page="visitor">
+<div class="wrap live" id="live" data-page="visitor" data-base="/premieres/<%= card.id %>">
   <%- include('partials/live-bar', { here: 'show' }) %>
-  <div id="none" hidden>
-    <header><h1>Premieres</h1><p>Play a game live from its creator's own computer, before anybody else.</p></header>
-    <p class="empty">No premiere is announced right now. Do you make games? <a href="/xxdd/host">Show yours</a></p>
-  </div>
+  <div id="none" hidden><header><h1>This premiere is gone</h1><p>Its creator took it off the site.</p></header><p class="empty"><a href="/premieres">See all premieres</a></p></div>
   <div id="premiere" hidden>
     <p class="news" id="news"></p>
-    <header><h1 id="title"></h1><p id="when"></p></header>
+    <header><h1><%= card.title %></h1><p>by <a href="/games?creator=<%= encodeURIComponent(card.creator_slug) %>"><%= card.creator %></a>. <a href="/games/<%= encodeURIComponent(card.slug) %>">See the page of the game</a></p><p id="when"></p></header>
+    <% if (isHost) { %><p class="alert owner"><span>This is your premiere, the way your players see it.</span><a class="button" href="/premieres/host"><%- icon('arrow') %>Back to your side</a></p><% } %>
+    <% if (user?.role === 'admin' && !isHost) { %><form method="post" action="/premieres/<%= card.id %>/end"><button class="button"><%- icon('cross') %>Admin: end this premiere</button></form><% } %>
     <p class="status" id="message" role="status" data-state=""></p>
     <div class="cols">
       <section aria-label="The game">
@@ -18,7 +17,7 @@
         </div>
         <div class="end" id="end" hidden>
           <h2></h2><p></p>
-          <div class="row"><button class="button go" id="to-note" type="button"><%- icon('chat') %>Tell the creator</button><a class="button" href="/games"><%- icon('grid') %>See all games</a><a class="button" href="/"><%- icon('back') %>Back to Indie Shelf</a></div>
+          <div class="row"><button class="button go" id="to-note" type="button"><%- icon('chat') %>Tell the creator</button><a class="button" href="/games/<%= encodeURIComponent(card.slug) %>"><%- icon('visit') %>See the page of the game</a><a class="button" href="/"><%- icon('back') %>Back to Indie Shelf</a></div>
         </div>
         <p class="turn"><%- icon('shuffle') %><span><b>Turn your phone sideways.</b> The game then fills the screen and is easier to touch.</span></p>
         <div class="under"><span id="who"></span><span id="left"></span></div>
@@ -46,7 +45,7 @@
     <div class="facts">
       <div><h2>How it works</h2><p>Book a time and come back to this page then. When it is your turn, press Start playing. You have 2 minutes for that, then the next person gets the turn. Everybody else watches.</p></div>
       <div><h2>There is a small delay</h2><p>The game runs on its creator's own computer. Your keys travel there and the picture comes back. The farther away you are, the longer it takes, and quick games feel it most.</p></div>
-      <div><h2>If your connection breaks</h2><p>Open this page again in the same tab within 30 seconds and you play on. You need nothing special: no download, no strong graphics card. Nothing is recorded.</p></div>
+      <div><h2>If your connection breaks</h2><p>Open this page again on the same device within 30 seconds and you play on. You need nothing special: no download, no strong graphics card. Nothing is recorded.</p></div>
     </div>
   </div>
 </div>

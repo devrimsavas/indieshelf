@@ -407,3 +407,8 @@ form:not(:has([value=in_development]:checked)) .making, form:has([value=in_devel
 .letter > .button { justify-self: start; }
 .paper { padding: 16px 20px; border: 1px dashed var(--line); border-radius: 10px; background: var(--field); overflow-wrap: anywhere; }
 .paper p { margin: 10px 0 0; white-space: pre-line; }
+/* One line that says what is on: a premiere, or something new. */
+.news { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; margin: 16px 0 0; padding: 8px 16px; border-radius: 8px; background: var(--yellow); color: var(--dark); font-size: 15px; text-decoration: none; }
+.news b { font-weight: 600; }
+a.news:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1280px) { header.site nav .nav { padding-inline: 8px; } .nav.me { max-width: 130px; } } /* the admin has the longest menu */

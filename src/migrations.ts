@@ -339,4 +339,22 @@ export const migrations: string[] = [
     PRIMARY KEY (letter_id, user_id)
   ) WITHOUT ROWID;
   `,
+  `
+  -- A premiere: a game runs on its creator's computer and visitors play it from the browser. One per creator at a time.
+  -- "state" holds who booked and what players wrote, as JSON. It is emptied when the creator clears the premiere away,
+  -- and only the number of players stays.
+  CREATE TABLE premieres (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT, -- an address that was shared must never lead to somebody else's premiere
+    user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    game_id    INTEGER NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    starts_at  TEXT NOT NULL,
+    phase      TEXT NOT NULL CHECK (phase IN ('before', 'live', 'over', 'cleared')),
+    state      TEXT,
+    played     INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    ended_at   TEXT
+  );
+  CREATE UNIQUE INDEX premieres_open ON premieres (user_id) WHERE phase <> 'cleared';
+  CREATE INDEX premieres_game ON premieres (game_id);
+  `,
 ];

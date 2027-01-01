@@ -1,5 +1,5 @@
 // A live premiere: a game runs on its creator's own computer and visitors play it from the browser, one after another.
-// Everything is kept in memory and nothing is recorded. This file only knows the rules: who plays, who is next, how long.
+// Nothing that is played is recorded. This file only knows the rules: who plays, who is next, how long.
 
 export const MOST_PLACES = 24;
 export const MINUTES = [2, 5, 10, 15, 20] as const;
@@ -8,6 +8,10 @@ export const WAIT_MS = 2 * 60_000;
 /** How long a player whose page is gone may take to come back. A lost connection should not cost a turn. */
 export const AWAY_MS = 30_000;
 export const MOST_NOTES = 10;
+/** A creator may begin this much before the announced time. People who booked would miss anything earlier. */
+export const EARLY_MS = 60 * 60_000;
+/** An announced premiere that did not begin this long after its last turn is not going to happen. */
+export const LATE_MS = 60 * 60_000;
 
 type PlaceState = 'free' | 'booked' | 'called' | 'playing' | 'played' | 'left' | 'missed';
 interface Place { state: PlaceState; name: string; key: string }
@@ -44,6 +48,24 @@ export class Show {
   constructor(readonly plan: Plan, private now: () => number = Date.now) {
     this.places = Array.from({ length: plan.places }, () => ({ state: 'free', name: '', key: '' }));
   }
+
+  /** Everything needed to go on after a restart of the site. */
+  save(): string {
+    const { plan, phase, until, turn, places, notes } = this;
+    return JSON.stringify({ plan, phase, until, turn, places, notes });
+  }
+  static load(saved: string, now: () => number = Date.now): Show {
+    const { plan, places, notes, ...rest } = JSON.parse(saved) as Pick<Show, 'plan' | 'phase' | 'until' | 'turn' | 'places' | 'notes'>;
+    const show = new Show(plan, now);
+    Object.assign(show, rest, { lastTick: now() });
+    places.forEach((p, i) => Object.assign(show.places[i]!, p));
+    show.notes.push(...notes);
+    if (show.playerKey) show.away = now() + AWAY_MS; // nobody is connected yet, and the clock stands still until the picture is back
+    return show;
+  }
+  get endsAt(): number { return this.at(this.places.length); }
+  /** How many people played. */
+  get played(): number { return this.places.filter((p) => p.state === 'played' || p.state === 'left' || p.state === 'playing').length; }
 
   private at(index: number): number { return this.plan.startsAt + index * this.plan.minutes * 60_000; }
   /** The place that is being played or called right now. */
@@ -84,14 +106,23 @@ export class Show {
     return true;
   }
 
-  goLive(): void {
-    if (this.phase === 'over') return;
+  /** Says why not, if it is too early. */
+  goLive(): string | null {
+    if (this.phase === 'over') return 'This premiere is over.';
+    if (this.phase === 'before' && this.now() < this.plan.startsAt - EARLY_MS) return 'You can go live at most one hour before the announced time, or the people who booked will miss it.';
     this.picture = true;
-    if (this.phase === 'live') return;
+    if (this.phase === 'live') return null;
     this.phase = 'live';
     this.plan.startsAt = this.now(); // early or late: the times of all places move along
     this.lastTick = this.now();
     this.callNext();
+    return null;
+  }
+
+  /** The creator gives a booked time back to everybody, for example when the name is an insult. */
+  free(index: number): void {
+    const place = this.places[index];
+    if (place && (place.state === 'booked' || place.state === 'called')) this.leave(place.key);
   }
 
   /** The creator ends this turn. */

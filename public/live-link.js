@@ -1,11 +1,13 @@
 // What the premiere pages share: the open line to the site, and drawing the list of times.
 window.liveLink = (() => {
-  const isHost = document.getElementById('live').dataset.page === 'host';
-  // A tab is one person. The key proves it, so it stays between this tab and the site.
-  const storage = isHost ? 'live-host-key' : 'live-key';
+  const root = document.getElementById('live');
+  const isHost = root.dataset.page === 'host', base = root.dataset.base;
+  // A browser is one person, so whoever booked yesterday is known today. The key proves it and stays between this browser and the site.
+  // A creator is known by their account instead.
+  const storage = 'live-key';
   const makeKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
   let key = makeKey();
-  try { key = sessionStorage.getItem(storage) || key; sessionStorage.setItem(storage, key); } catch { /* storage is off: a reload makes a new person */ }
+  try { key = localStorage.getItem(storage) || key; localStorage.setItem(storage, key); } catch { /* storage is off: a reload makes a new person */ }
 
   let me = '';
   let clock = 0; // how far the site's clock is ahead of this one
@@ -13,13 +15,14 @@ window.liveLink = (() => {
   const listeners = [];
   const on = (event, run) => listeners.push([event, run]);
   document.addEventListener('DOMContentLoaded', () => {
-    const line = new EventSource(`/xxdd/events?key=${key}${isHost ? '&host=1' : ''}`);
+    const line = new EventSource(`${base}/events${isHost ? '' : `?key=${key}`}`);
     for (const [event, run] of listeners) line.addEventListener(event, (e) => run(JSON.parse(e.data)));
+    line.addEventListener('moved', () => { line.close(); say('You opened this page a second time. That one works, this one has stopped.'); });
     line.addEventListener('error', () => { if (line.readyState === EventSource.CLOSED) say('This premiere is full right now, or the site cannot be reached. Reload the page in a moment.'); });
   });
   on('hello', (d) => { me = d.id; });
 
-  const post = (path, body) => fetch(`/xxdd/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
+  const post = (path, body) => fetch(`${base}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...body }) });
   const message = document.getElementById('message');
   const say = (text) => { message.textContent = text; message.dataset.state = text ? 'bad' : ''; };
   /** Asks the site to do something, and shows why if it does not want to. */

@@ -7,6 +7,8 @@ const PAGES: Record<string, string> = {
   '/': '',
   '/games': 'Every game on Indie Shelf. Search by name, creator, genre, platform, engine or how long one session takes.',
   '/in-development': 'Indie games that are still being made, with a picture and the planned release. Found one you like? Save it and come back later.',
+  '/premieres': 'Play indie games live from their creator\'s own computer, at a time you book. In the browser, without a download or an account.',
+  '/premieres/guide': 'How to get the web version of your game ready for a premiere, in Unity, Godot, GameMaker, Construct, RPG Maker and other engines.',
   '/testers': 'Indie games that need someone to try them. Pick one, play it, and tell the person who made it how it went. No account needed.',
   '/groups': 'Facebook and Instagram groups for people who make and play indie games.',
   '/why': 'Why Indie Shelf exists: indie games disappear from social feeds in a day or two. No comments, no ratings, no rankings.',
@@ -19,7 +21,7 @@ export function searchEngineRoutes(db: DB, config: Config): Router {
   const router = Router();
 
   router.get('/robots.txt', (_req, res) => {
-    const closed = ['/admin', '/account', '/tested', '/shelf', '/login'].map((p) => `Disallow: ${p}`).join('\n');
+    const closed = ['/admin', '/account', '/tested', '/shelf', '/login', '/premieres/host'].map((p) => `Disallow: ${p}`).join('\n');
     res.type('text/plain').send(`User-agent: *\n${closed}\n\nSitemap: ${config.appUrl}/sitemap.xml\n`);
   });
 

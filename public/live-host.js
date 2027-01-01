@@ -31,12 +31,11 @@
   plan.addEventListener('input', () => { say(''); preview(); });
   preview();
   let ready = false;
-  const picked = (title, text) => {
+  const picked = (text) => {
     ready = true;
     el('picked').textContent = `\u2713 ${text}`;
     el('drop').hidden = false;
-    el('pick').lastChild.textContent = 'Choose another game';
-    field.title.value = title;
+    el('pick').lastChild.textContent = 'Choose another zip';
     return window.liveGame.open(game);
   };
   el('pick').addEventListener('click', () => el('zip').click());
@@ -47,8 +46,7 @@
     game.removeAttribute('src');
     el('picked').textContent = '';
     el('drop').hidden = true;
-    el('pick').lastChild.textContent = 'Choose your game';
-    field.title.value = '';
+    el('pick').lastChild.textContent = 'Choose its zip';
   }
   el('drop').addEventListener('click', () => void dropGame());
   el('zip').addEventListener('change', async () => {
@@ -58,8 +56,8 @@
     ready = false;
     el('pick').disabled = true;
     try {
-      const title = await window.liveGame.choose(zip, (n, all) => { el('picked').textContent = `Opening ${zip.name}: ${n} of ${all} files`; });
-      await picked(title || zip.name.replace(/\.zip$/i, ''), `${zip.name} is ready`);
+      await window.liveGame.choose(zip, (n, all) => { el('picked').textContent = `Opening ${zip.name}: ${n} of ${all} files`; });
+      await picked(`${zip.name} is ready`);
     } catch (e) {
       el('picked').textContent = '';
       say(e instanceof window.liveGame.Problem ? e.message : 'This zip could not be opened. Is there enough free space on your computer?');
@@ -68,22 +66,25 @@
     el('pick').disabled = false;
     el('zip').value = '';
   });
-  window.liveGame?.last().then((title) => title && picked(title, `${title} is still here from last time`)).catch((e) => console.warn(e));
+  window.liveGame?.last().then((title) => title && picked(`${title} is still here from last time. Is it the right one?`)).catch((e) => console.warn(e));
   plan.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!ready) return say('Choose your game first.');
+    if (!ready) return say('Choose the zip of your game first.');
     const [startsAt, endsAt] = times();
-    void act('prepare', { title: field.title.value, note: field.note.value, minutes: field.minutes.value, startsAt, endsAt });
+    void act('prepare', { game: field.game.value, note: field.note.value, minutes: field.minutes.value, startsAt, endsAt });
   });
 
   on('show', (next) => {
     show = next;
     const over = show?.phase === 'over';
-    plan.hidden = Boolean(show);
+    plan.hidden = Boolean(show) || 'empty' in plan.dataset;
     el('end').hidden = !over;
     el('stage').hidden = over;
     el('desk').hidden = !show;
+    el('public').href = show ? `/premieres/${show.id}` : '/premieres';
     if (!show) return;
+    el('share').hidden = over;
+    el('address').value = `${location.origin}/premieres/${show.id}`;
     if (show.player !== player) {
       toGame({ release: true }); // let go of everything the last player still held down
       player = show.player;
@@ -102,7 +103,15 @@
     if (over && !ended) scrollTo({ top: 0 });
     ended = over;
     el('watching').textContent = `${show.watching} ${show.watching === 1 ? 'person has' : 'people have'} the page open.`;
-    drawPlaces(show);
+    drawPlaces(show, (p, i) => {
+      if (p.state !== 'booked') return null;
+      const b = node('button', 'Booked', 'button');
+      Object.assign(b, { type: 'button', title: `Take ${p.name} off the list` });
+      b.append(node('span', ' \u2715'));
+      b.setAttribute('aria-label', `Take ${p.name} off the list`);
+      b.addEventListener('click', () => act('free', { place: i }));
+      return b;
+    });
     drawNotes();
     who();
   });
@@ -112,7 +121,7 @@
     const booked = show?.places.filter((p) => p.state === 'booked').length;
     const [now, next] = !show ? ['', '']
       : show.phase === 'over' ? ['', '']
-        : show.phase === 'before' ? [`Announced for ${hour(show.startsAt)}. ${booked === 1 ? '1 person has' : `${booked} people have`} booked.`, 'Press Go live when it is time. Earlier or later is fine too, the times move along.']
+        : show.phase === 'before' ? [`Announced for ${hour(show.startsAt)}. ${booked === 1 ? '1 person has' : `${booked} people have`} booked.`, 'Press Go live when it is time. Up to an hour early is fine, the times move along.']
           : !show.picture ? ['Nobody sees the game right now.', 'Press Share the picture again. The clock stands still until then.']
             : !current ? ['You are live. Nobody is waiting.', 'As soon as somebody books a free time, it is their turn.']
               : show.away ? [`${current.name} is gone.`, `If they are not back in ${seconds(show.away)} seconds, the next player gets the turn.`]
@@ -130,9 +139,10 @@
     game.contentWindow.location.reload();
   }
   async function forget() {
-    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name'].includes(name)) localStorage.removeItem(name);
+    for (const name of Object.keys(localStorage)) if (!['theme', 'view', 'live-name', 'live-key'].includes(name)) localStorage.removeItem(name);
     for (const base of await indexedDB.databases?.() ?? []) indexedDB.deleteDatabase(base.name);
   }
+  el('copy').addEventListener('click', async () => { el('address').select(); try { await navigator.clipboard.writeText(el('address').value); el('copy').textContent = '\u2713 Copied'; } catch { document.execCommand('copy'); } });
   el('cancel').addEventListener('click', () => act('clear'));
   el('again').addEventListener('click', () => act('clear'));
   el('finish').addEventListener('click', async () => { if (await act('clear')) await dropGame(); });

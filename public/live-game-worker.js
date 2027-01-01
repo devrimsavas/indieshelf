@@ -1,5 +1,5 @@
 // Hands the creator's own game to its frame, from this browser's storage. See live-game.js.
-const PLACE = '/xxdd/game/';
+const PLACE = '/premieres/game/';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);

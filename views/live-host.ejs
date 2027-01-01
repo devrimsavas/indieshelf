@@ -1,14 +1,17 @@
 <%- include('partials/top') %>
-<div class="wrap live desk-page" id="live" data-page="host">
+<div class="wrap live desk-page" id="live" data-page="host" data-base="/premieres/host">
   <%- include('partials/live-bar', { here: 'host' }) %>
-  <header class="split"><div><h1>Your premiere</h1><p>Let people play your game live, straight from your computer, at a time you choose. You see how they play.</p></div><a class="button" href="/xxdd" target="_blank" rel="noopener"><%- icon('visit') %>See what players see</a></header>
+  <header class="split"><div><h1>Your premiere</h1><p>Let people play your game live, straight from your computer, at a time you choose. You see how they play.</p></div><a class="button" id="public" href="/premieres" target="_blank" rel="noopener"><%- icon('visit') %>See what players see</a></header>
   <p class="status" id="message" role="status" data-state=""></p>
-  <form class="sheet plan" id="plan" data-most="<%= most %>">
+  <% if (!games.length) { %>
+  <p class="empty">First put your game on Indie Shelf, then you can show it live. <a href="/add">Add your game</a></p>
+  <% } %>
+  <form class="sheet plan" id="plan" data-most="<%= most %>"<% if (!games.length) { %> data-empty<% } %> hidden>
     <section>
       <h2>1. Your game</h2>
-      <div class="pick"><button class="button" id="pick" type="button"><%- icon('plus') %>Choose your game</button><input id="zip" type="file" accept=".zip,application/zip" hidden><p id="picked" role="status"></p><button class="button" id="drop" type="button" hidden><%- icon('trash') %>Remove it</button></div>
-      <p class="help">A zip with the <b>web version</b> of your game, not the project itself. Unity, Godot, GameMaker and others can make one: <a href="/xxdd/guide" target="_blank" rel="noopener">see the game upload guide</a>. The zip stays on your computer. Nothing is uploaded.</p>
-      <label>Name of the game<input name="title" maxlength="80" required></label>
+      <label>Which one<select name="game"><% games.forEach((g) => { %><option value="<%= g.id %>"<% if (g.id === chosen) { %> selected<% } %>><%= g.title %></option><% }) %></select></label>
+      <div class="pick"><button class="button" id="pick" type="button"><%- icon('plus') %>Choose its zip</button><input id="zip" type="file" accept=".zip,application/zip" hidden><p id="picked" role="status"></p><button class="button" id="drop" type="button" hidden><%- icon('trash') %>Remove it</button></div>
+      <p class="help">A zip with the <b>web version</b> of your game, not the project itself. Unity, Godot, GameMaker and others can make one: <a href="/premieres/guide" target="_blank" rel="noopener">see the game upload guide</a>. The zip stays on your computer. Nothing is uploaded.</p>
     </section>
     <section>
       <h2>2. When</h2>
@@ -35,6 +38,7 @@
   </div>
   <div id="desk" hidden>
     <div class="now"><b id="who"></b><span id="todo"></span></div>
+    <div class="share" id="share"><span>Share this address with your people:</span> <input id="address" readonly aria-label="Address of your premiere"><button class="button" id="copy" type="button">Copy</button></div>
     <div class="cols" id="stage">
       <section aria-label="The game">
         <iframe class="screen" id="game" title="The game" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay; gamepad; focus-without-user-activation"></iframe>

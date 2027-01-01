@@ -18,6 +18,7 @@ import { isTesting, TESTING_DAYS } from '../testing.js';
 import { block, line } from '../text.js';
 import { readUpload, uploadedFiles as files } from '../upload.js';
 import { VISIT_KINDS, visitCounter, visitsOf } from '../visits.js';
+import { openPremieres, playedLive } from './premieres.js';
 
 const HOUR = 3_600_000;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -109,6 +110,7 @@ export function gameRoutes(db: DB, config: Config, store: PictureStore): Router 
     // The page looks to the owner as it does to everyone else. Waiting pictures are on "Change this game".
     const pictures = g.isPublic || g.isOwner || req.user?.role === 'admin' ? g.pictures.filter((p) => p.status === 'approved') : [];
     res.status(status).render('game', {
+      premiere: openPremieres(db).find((p) => p.slug === g.slug) ?? null, playedLive: playedLive(db, g.id),
       title: g.title, g, pictures, testing: isTesting(g.testers_wanted_at), waiting: g.pictures.some((p) => p.status === 'pending'), report: '', reportError: '', reportSent: false,
       description: g.summary, pageUrl: `${config.appUrl}/games/${encodeURIComponent(g.slug)}`,
       shareImage: g.isPublic && pictures[0] ? `${config.appUrl}/pictures/${pictures[0].file}-share.jpg` : '', ...extra,

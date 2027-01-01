@@ -1,7 +1,7 @@
 // Opens the zip of a browser game and runs it on this computer. Nothing is uploaded: the files go from the zip
 // into this browser's own storage, and the helper in live-game-worker.js hands them to the game from there.
 window.liveGame = (() => {
-  const PLACE = '/xxdd/game/';
+  const PLACE = '/premieres/game/';
   const STORE = 'live-game';
   const TYPES = {
     html: 'text/html', htm: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', txt: 'text/plain', xml: 'text/xml',

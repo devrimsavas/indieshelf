@@ -11,7 +11,7 @@ import { accountRoutes } from './routes/account.js';
 import { adminRoutes, adminTodo } from './routes/admin.js';
 import { gameRoutes } from './routes/games.js';
 import { groupRoutes } from './routes/groups.js';
-import { LIVE_PATH, liveRoutes } from './routes/live.js';
+import { premiereRoutes } from './routes/premieres.js';
 import { pageRoutes } from './routes/pages.js';
 import { loadUser, sameOrigin } from './session.js';
 import { searchEngineRoutes } from './routes/search-engines.js';
@@ -22,7 +22,7 @@ import { niceDate } from './text.js';
 const path = (relative: string): string => fileURLToPath(new URL(`../${relative}`, import.meta.url));
 
 // Not counted: the admin's own pages, and the sign-in link, account, test answer and visits pages, which are nobody else's business.
-const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify|news\/stop)(\/|$)|^\/games\/[^/]+\/visits\/?$/i;
+const PRIVATE_PAGE = /^\/(admin|account|tested|login\/verify|news\/stop|premieres\/host)(\/|$)|^\/games\/[^/]+\/visits\/?$/i;
 
 export function createServer(db: DB, config: Config, sendMail: SendMail, pictures: PictureStore, post: () => Promise<void> = letterPost(db, config, sendMail, 0)): Express {
   const app = express();
@@ -68,12 +68,12 @@ export function createServer(db: DB, config: Config, sendMail: SendMail, picture
   app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 
   app.use(searchEngineRoutes(db, config));
+  app.use(premiereRoutes(db, config));
   app.use(gameRoutes(db, config, pictures));
   app.use(testerRoutes(db));
   app.use(accountRoutes(db, config, sendMail, pictures));
   app.use(groupRoutes(db, config, pictures));
   app.use(pageRoutes(db));
-  app.use(LIVE_PATH, liveRoutes(config));
   app.use('/admin', adminRoutes(db, config, sendMail, post));
 
   app.use((_req, res) => { res.status(404).render('message', { title: 'Page not found', text: 'There is nothing at this address.', action: { href: '/', label: 'Go to the front page' } }); });

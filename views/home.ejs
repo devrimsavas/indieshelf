@@ -1,5 +1,6 @@
 <%- include("partials/top") %>
 <div class="wrap">
+  <a class="news" href="/premieres<%= premiere ? `/${premiere.id}` : '' %>"><% if (!premiere) { %><b>New</b> Play a game live from its creator's own computer<% } else if (premiere.phase === 'live') { %><b>&#9679; Live now</b> <%= premiere.title %>, from its creator's own computer<% } else { %><b><time datetime="<%= premiere.starts_at %>" data-at><%= niceDate(premiere.starts_at) %>, <%= premiere.starts_at.slice(11, 16) %> UTC</time></b> <%= premiere.title %> live, <%= premiere.free ? (premiere.free === 1 ? '1 time still free' : `${premiere.free} times still free`) : 'everybody can watch' %><% } %><%- icon('arrow') %></a>
   <section class="banner">
     <div>
       <h1>A place where indie games don't get lost</h1>
@@ -49,4 +50,5 @@
   </div>
 </div>
 <script src="/assets/view.js" data-mix="<%= mix %>" defer></script>
+<script src="/assets/premieres.js" defer></script>
 <%- include('partials/bottom') %>

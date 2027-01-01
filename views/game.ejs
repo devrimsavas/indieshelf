@@ -1,7 +1,7 @@
 <%- include('partials/top') %>
 <div class="wrap page">
   <% if (!g.isPublic) { %><p class="alert"><%= g.isOwner && g.away_at && !g.hidden_at ? 'You have hidden this game. Nothing is deleted. Put it back from My shelf.' : 'This game is hidden. Only its creator and the admin can see this page.' %></p><% } %>
-  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting && g.isPublic ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/visits"><%- icon("visit") %>Visits</a><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit"><%- icon("edit") %>Change it</a></p><% } %>
+  <% if (g.isOwner) { %><p class="alert owner"><span><%= waiting && g.isPublic ? 'Your game is on the shelf. Its picture shows up once it is approved.' : 'This is your game.' %></span><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/visits"><%- icon("visit") %>Visits</a><% if (g.isPublic) { %><a class="button" href="/premieres/host?game=<%= g.id %>"><%- icon("play") %>Show it live</a><% } %><a class="button" href="/games/<%= encodeURIComponent(g.slug) %>/edit"><%- icon("edit") %>Change it</a></p><% } %>
   <div class="game">
     <div>
       <div class="gallery" data-gallery>
@@ -19,6 +19,8 @@
       <% const making = g.dev_status === 'in_development'; if (making) { %><p class="plan"><%- icon('calendar') %><span><b>In development</b><%= plannedFor(g.planned_release) ?? 'No release date yet' %></span></p><% } %>
       <% g.links.forEach((l) => { %><a class="button play" href="<%= l.url %>" rel="ugc noopener"><%- icon("visit") %><%= l.store === 'website' ? 'Open the game website' : `Open on ${STORES[l.store]}` %></a><% }) %>
       <% if (testing) { %><div class="wants"><h2>Testers wanted</h2><% if (g.test_note) { %><p><%= g.test_note %></p><% } %><a class="button wide" href="/games/<%= encodeURIComponent(g.slug) %>/test"><%- icon("check") %>Test this game</a></div><% } %>
+      <% if (premiere) { %><a class="button wide go" href="/premieres/<%= premiere.id %>"><%- icon('play') %><%= premiere.phase === 'live' ? 'Live now: watch and play' : 'Premiere announced: book a time' %></a><% } %>
+      <% if (playedLive) { %><p class="plan"><%- icon('play') %><span><b>Played live</b>by <%= playedLive === 1 ? '1 person' : `${playedLive} people` %> in a premiere</span></p><% } %>
       <form method="post" action="/games/<%= encodeURIComponent(g.slug) %>/save"><button class="button wide<%= g.saved ? ' on' : '' %>"><%- icon(g.saved ? 'saved' : 'save') %><%= g.saved ? 'Saved to my shelf' : 'Save to my shelf' %></button></form>
       <dl>
         <% [['Genre', g.genre], ['Plays on', g.platforms.map((p) => PLATFORMS[p]).join(', ')], ['Price', PRICES[g.price_type]], ['One session', SESSIONS[g.session_length]], ['Status', STATUSES[g.dev_status]], ['Released', g.release_date && niceDate(g.release_date)], ['Engine', g.engine], ['Language', g.language], ['Listed since', niceDate(g.created_at)]].filter(([, v]) => v).forEach(([k, v]) => { %><dt><%= k %></dt><dd><%= v %></dd><% }) %>

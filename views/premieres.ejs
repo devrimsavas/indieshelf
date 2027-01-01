@@ -1,0 +1,25 @@
+<%- include('partials/top') %>
+<div class="wrap live">
+  <%- include('partials/live-bar', { here: 'show' }) %>
+  <header class="split"><div><h1>Premieres</h1><p>A creator shows a game live, and you play it from your browser while it runs on their computer.</p></div><a class="button go" href="/premieres/host"><%- icon('plus') %>Show your game</a></header>
+  <% if (!list.length) { %><p class="empty">No premiere is announced right now. If you make games, yours can be the first.</p>
+  <% } else { %><div class="shows"><% list.forEach((p) => { %>
+  <article>
+    <a class="cover" href="/premieres/<%= p.id %>" tabindex="-1" aria-hidden="true"><% if (p.picture) { %><img src="/pictures/<%= p.picture %>-small.webp" alt=""><% } else { %><span class="no-picture">No picture yet</span><% } %></a>
+    <div>
+      <p class="at"><% if (p.phase === 'live') { %><b class="on-air">&#9679; Live now</b><% } else { %><time datetime="<%= p.starts_at %>" data-at><%= niceDate(p.starts_at) %>, <%= p.starts_at.slice(11, 16) %> UTC</time><% } %></p>
+      <h2><a href="/premieres/<%= p.id %>"><%= p.title %></a></h2>
+      <p class="by">by <a class="by" href="/games?creator=<%= encodeURIComponent(p.creator_slug) %>"><%= p.creator %></a></p>
+      <p><%= p.summary %></p>
+      <p class="free"><%= p.minutes %> minutes for each player. <%= p.free === 1 ? '1 time is still free' : p.free ? `${p.free} of ${p.times} times are still free` : 'All times are booked, but you can watch' %>.</p>
+    </div>
+    <a class="button<%= p.phase === 'live' ? ' go' : '' %>" href="/premieres/<%= p.id %>"><%- icon('play') %><%= p.phase === 'live' ? 'Watch and play' : p.free ? 'Book a time' : 'See the page' %></a>
+  </article><% }) %></div><% } %>
+  <div class="facts">
+    <div><h2>To play</h2><p>Open a premiere, write a nickname and book a time. Be there when your time comes. No account, no download, no strong graphics card.</p></div>
+    <div><h2>To show your game</h2><p>It has to be on Indie Shelf and have a web version. Choose a day and hours, and share the address with your people. It costs nothing.</p></div>
+    <div><h2>What to expect</h2><p>There is a small delay, and it grows with the distance. Calm games feel it least. We are trying this out, so please tell us how it went.</p></div>
+  </div>
+</div>
+<script src="/assets/premieres.js" defer></script>
+<%- include('partials/bottom') %>
